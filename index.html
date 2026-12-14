@@ -207,11 +207,11 @@ $('#go').onclick=()=>{
    <div class="acts"><button class="btn" id="back">더 담기</button><button class="btn pri" id="place" ${short?'disabled':''}>${won(t.all)} 주문하기</button></div>`;
   ov.classList.add('open');$('#back').onclick=close;
   $('#place').onclick=async()=>{
-    const b=$('#place'),dv=$('#dd').value;b.disabled=true;b.textContent='본사로 보내는 중…';
+    const b=$('#place'),dv=$('#dd').value;b.disabled=true;b.textContent='주문 접수 중…';
     try{
       const r=await call('placeOrder',A.s,A.p,{d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])});
       cart={};saveCart();D.orders=r.orders;
-      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문서가 본사에 들어갔습니다</h3><div class="no">${esc(r.no)}</div><p>${esc(label(dv))} 도착 예정 · ${won(r.tot)}</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
+      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3><div class="no">${esc(r.no)}</div><p>${esc(label(dv))} 도착 예정 · ${won(r.tot)}</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
       if(r.bank){D.bank=r.bank;D.payer=r.payer}if(D.bank)$('#pbx').append(payBox(r.tot));
       $('#fin').onclick=()=>{close();render()};
     }catch(e){$('#pe').textContent=e.message;b.disabled=false;b.textContent='다시 시도';if(/마감/.test(e.message))refresh()}
