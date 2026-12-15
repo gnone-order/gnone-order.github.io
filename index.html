@@ -160,7 +160,7 @@ function renderList(){
    <div class="step${n?' on':''}"><button data-d="-1" aria-label="빼기">−</button><input inputmode="numeric" value="${n}" aria-label="${esc(p.n)} 수량"><button data-d="1" aria-label="더하기">+</button></div></div>`}).join('')
    :`<p class="sub" style="padding:20px 0">${cat==='즐겨찾기'?'자주 시키는 품목의 ★를 눌러 두면 여기에 모입니다.':'찾는 품목이 없습니다.'}</p>`;
 }
-function renderBar(){const it=items(),t=totals(it);$('#cnt').textContent=it.length?`${it.length}개 품목 · 부가세 포함`:'담은 품목 없음';$('#tot').textContent=won(t.all);$('#go').disabled=!it.length}
+function renderBar(){const it=items(),t=totals(it);let mn=0;try{mn=Number(D&&D.min)||0}catch(e){}const short=mn>0&&t.all<mn;$('#cnt').textContent=it.length?(short?`${won(mn-t.all)} 더 담으면 주문 가능 (최소 ${won(mn)})`:`${it.length}개 품목 · 부가세 포함`):(mn>0?`최소 주문금액 ${won(mn)}`:'담은 품목 없음');$('#tot').textContent=won(t.all);$('#go').disabled=!it.length||short}
 const SC={'입금대기':'','입금확인':'s1','출고준비':'s1','출고완료':'s2','취소':'s3'};
 const payBox=(amt)=>{const d=document.createElement('div');d.className='warn';d.style.textAlign='left';d.innerHTML='<b>입금해 주세요</b><br><span class="pb"></span><br>금액 <b class="pa"></b> · 입금자명 <b class="pp"></b><br><span class="sub">입금이 확인되면 출고됩니다. 평일 오후 '+(D.dd.cut>12?D.dd.cut-12:D.dd.cut)+'시까지 입금되지 않으면 다음 발송일로 넘어갑니다.</span>';d.querySelector('.pb').textContent=D.bank;d.querySelector('.pa').textContent=won(amt);d.querySelector('.pp').textContent=D.payer;return d};
 function renderMine(){
