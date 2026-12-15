@@ -32,8 +32,8 @@ h2{font-size:16px;margin:18px 2px 8px}
 #login{max-width:360px;margin:60px auto;padding:0 20px}
 #login input{width:100%;font-size:18px;padding:13px;border:1px solid #ccc;border-radius:10px;margin:14px 0 0}
 #t{color:#888;font-size:12px;margin:14px 2px}
-nav{position:sticky;top:52px;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-bottom:1px solid #e3e5e8}
-nav button{border:0;background:none;padding:12px 2px;font-size:15px;color:#555;border-bottom:3px solid transparent}
+nav{position:sticky;top:52px;z-index:2;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-bottom:1px solid #e3e5e8}
+nav button{border:0;background:none;padding:12px 0;font-size:14px;color:#555;border-bottom:3px solid transparent}
 nav button.on{color:#0a7a4f;font-weight:700;border-bottom-color:#0a7a4f}
 .tb{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e5e8;border-radius:12px;overflow:hidden;font-size:14px}
 .tb th,.tb td{padding:8px 9px;border-bottom:1px solid #eef0f2;text-align:right}
@@ -48,6 +48,10 @@ textarea{min-height:110px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #stl{max-height:220px;overflow:auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:6px 10px}
 #stl label{display:block;padding:6px 0;font-size:15px}
+.pcs{border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:14px;font-weight:600}.pcs.okk{background:#e8f6ee;color:#0a7a4f}.pcs.bad{background:#fdecea;color:#c62828}
+.it{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:9px 11px;margin:6px 0}
+.it .n{font-size:14.5px}.it .ip{color:#777;font-size:12.5px}.tb th{white-space:nowrap}.tg{border:0;border-radius:18px;padding:7px 12px;font-size:13.5px;font-weight:700;min-width:74px}.tg.on{background:#e8f6ee;color:#0a7a4f}.tg.so{background:#fdecea;color:#c62828}.tg.off{background:#eee;color:#888}
+.st2{page-break-after:always}.st2:last-child{page-break-after:auto}
 .pr{background:#fff;border:1px solid #0a7a4f;color:#0a7a4f;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;margin-top:10px;width:100%}
 .ponly{display:none}
 @media print{
@@ -74,10 +78,11 @@ textarea{min-height:110px}
 </div>
 <div id="app" hidden>
   <header><b>지앤원 본사관리</b><span><button id="rf">새로 고침</button> <button id="out">잠금</button></span></header>
-  <nav><button data-tab="pay" class="on">입금</button><button data-tab="pick">출고</button><button data-tab="fee">수수료</button><button data-tab="ntc">공지·DM</button></nav>
+  <nav><button data-tab="pay" class="on">입금</button><button data-tab="pick">출고</button><button data-tab="fee">수수료</button><button data-tab="stm">정산서</button><button data-tab="itm">품목</button><button data-tab="ntc">공지</button></nav>
   <main>
     <div id="e"></div>
     <section id="s-pay">
+      <div id="pcs" class="pcs noprint" hidden></div>
       <div class="m">통장 입금(입금자명·금액)을 확인하고 누르세요. 확인하면 5분 안에 이카운트 주문서가 자동으로 만들어집니다.</div>
       <h2 id="h1">입금대기</h2><div id="w"></div>
       <h2>입금확인한 주문 (오늘·전송 대기)</h2><div id="d"></div>
@@ -90,6 +95,16 @@ textarea{min-height:110px}
     <section id="s-fee" hidden>
       <h2 class="noprint">정산 월 (도착일 기준)</h2><select id="fm"></select><button class="pr" data-print>🖨 인쇄</button>
       <div id="fo"></div>
+    </section>
+    <section id="s-stm" hidden>
+      <h2 class="noprint">월 · 매장 (도착일 기준, 입금확인 주문)</h2>
+      <div class="row2 noprint"><select id="sm"></select><select id="ss"><option value="">전체 매장</option></select></div>
+      <button class="pr" data-print>🖨 인쇄 (매장별 한 장씩)</button>
+      <div id="so"></div>
+    </section>
+    <section id="s-itm" hidden>
+      <div class="m">품절로 바꾸면 점주앱에서 바로 '품절'로 보이고 담을 수 없습니다. 다시 누르면 판매중으로 돌아갑니다.</div>
+      <div id="io"></div>
     </section>
     <section id="s-ntc" hidden>
       <h2>새 공지·DM</h2>
@@ -126,6 +141,7 @@ function draw(r){
    if(o.slip)return '<div class="m ok">✔ 이카운트 전송 완료 ('+esc(o.slip)+')</div>';
    return '<div class="m wt">⏳ 이카운트 전송 대기 (5분 안)</div><button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>'})).join(''):'<div class="empty">없음</div>';
  $('t').textContent=r.now+' 기준 · 1분마다 자동 새로 고침';
+ if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs');e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ 사무실 PC 자동전송 기록이 없습니다':(m<30?'✔ 사무실 PC 자동전송 정상 ('+(m<1?'방금':m+'분 전')+' 동작)':'⚠ 사무실 PC 자동전송이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · 대리님 PC를 확인해 주세요')}
 }
 function fail(x){
  const m=x.message||String(x);
@@ -143,7 +159,8 @@ const num=n=>Number(n).toLocaleString();
 async function init(){if(INIT)return INIT;INIT=await call('adminInit');
  $('pd').innerHTML=INIT.days.map(d=>'<option>'+d+'</option>').join('');
  const ms=[];const p=INIT.month.split('-').map(Number);for(let i=0;i<6;i++){const y=p[0]-(p[1]-i<=0?1:0),m=((p[1]-1-i)%12+12)%12+1;ms.push(y+'-'+String(m).padStart(2,'0'))}
- $('fm').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');
+ $('fm').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');$('sm').innerHTML=$('fm').innerHTML;
+ $('ss').innerHTML='<option value="">전체 매장</option>'+INIT.stores.map(s=>'<option>'+esc(s)+'</option>').join('');
  $('stl').innerHTML=INIT.stores.map(s=>'<label><input type="checkbox" value="'+esc(s)+'"> '+esc(s)+'</label>').join('');
  return INIT}
 async function loadPick(){$('po').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminPick',{d:$('pd').value});
@@ -160,9 +177,19 @@ async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중�
   +'<div class="m noprint" style="margin-top:8px">수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
 function drawN(l){$('nl').innerHTML=l.length?l.map(n=>'<div class="c"><div class="r"><span class="st">'+esc(n.t)+'</span><span class="m">'+esc(n.at)+'</span></div><div class="m">'+(n.to==='전체'?'전체 공지':'DM → '+esc(n.to))+' · '+esc(n.rd)+'</div><div class="m" style="white-space:pre-wrap;color:#333">'+esc(n.b)+'</div></div>').join(''):'<div class="empty">보낸 공지가 없습니다.</div>'}
 async function loadN(){drawN(await call('adminNotices'))}
-async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else await loadN()}catch(x){fail(x)}}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['pay','pick','fee','ntc'].forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
+async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else await loadN()}catch(x){fail(x)}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['pay','pick','fee','stm','itm','ntc'].forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
 document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>window.print());
+async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminStmt',{m:$('sm').value,s:$('ss').value});
+ if(!r.stores.length){$('so').innerHTML='<div class="empty">'+esc(r.m)+' 입금확인된 주문이 없습니다.</div>';return}
+ const ym=r.m.split('-');
+ $('so').innerHTML=r.stores.map(s=>'<div class="st2"><h1 class="ponly">'+ym[0]+'년 '+Number(ym[1])+'월 거래 명세서</h1><div class="c"><div class="r"><span class="st">'+esc(s.store)+'</span><span class="amt">'+won(s.tot)+'</span></div><div class="m">'+(s.biz?'사업자번호 '+esc(s.biz.replace(/^(\d{3})(\d{2})(\d{5})$/,'$1-$2-$3'))+' · ':'')+ym[0]+'년 '+Number(ym[1])+'월 도착분 · '+s.orders.length+'건</div></div>'
+  +tbl(['도착일','주문번호','품목','공급가액','부가세','합계'],s.orders.map(o=>[esc(o.d.slice(5)),esc(o.no),esc(o.items.join(', ')),num(o.sup),num(o.vat),num(o.tot)]),['합계','','',num(s.sup),num(s.vat),num(s.tot)])
+  +'<div class="m ponly" style="margin-top:10px">공급자 : (주)지앤원 · 신한은행 140-007-334740</div></div>').join('')}
+async function loadItm(){drawItm(await call('adminItems'))}
+function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class="n">'+esc(p.n)+'</div><div class="ip">'+esc(p.c)+' · '+num(p.pr)+'원</div></div>'+(p.v==='N'?'<button class="tg off" disabled>판매중지</button>':'<button class="tg '+(p.v==='품절'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='품절'?'Y':'품절')+'">'+(p.v==='품절'?'품절':'판매중')+'</button>')+'</div>').join('')}
+$('io').addEventListener('click',async e=>{const b=e.target.closest('.tg[data-id]');if(!b)return;b.disabled=true;b.textContent='바꾸는 중…';try{drawItm(await call('adminSetItem',{id:b.dataset.id,v:b.dataset.v}))}catch(x){fail(x);loadItm()}});
+$('sm').onchange=()=>loadTab();$('ss').onchange=()=>loadTab();
 $('pd').onchange=()=>loadTab();$('fm').onchange=()=>loadTab();
 document.querySelectorAll('[name=nm]').forEach(r=>r.onchange=()=>$('stw').hidden=document.querySelector('[name=nm]:checked').value!=='pick');
 $('ns').onclick=async()=>{const pick=document.querySelector('[name=nm]:checked').value==='pick';const to=pick?[...$('stl').querySelectorAll('input:checked')].map(x=>x.value):[];
