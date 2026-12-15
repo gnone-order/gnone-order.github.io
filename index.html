@@ -106,8 +106,8 @@ const API='https://script.google.com/macros/s/AKfycbz2RXey7uMWa5sD52vAaMXYc3i5Sw
 const ARGS={storeList:[],boot:['s','p'],placeOrder:['s','p','req'],readNotices:['s','p'],cancelOrder:['s','p','no']};
 const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);let r;try{r=await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
 const LS={get(k,d){try{const v=localStorage.getItem('gn_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gn_'+k,JSON.stringify(v))}catch(e){}}};
-const STORES=LS.get('stores',null)||["무모한초밥(상남점)", "무모한초밥 안중점", "무모한초밥 시흥능곡역점", "무모한초밥 대전탄방점", "무모한초밥 포천송우점", "무모한초밥불당점", "무모한 초밥(한남대점)", "무모한초밥(구리인창점)", "무모한초밥 대전봉명점", "무모한초밥 금암전북대점", "무모한초밥 안산초지점"];
-call('storeList').then(l=>{if(Array.isArray(l)&&l.length)LS.set('stores',l)}).catch(()=>{});
+let STORES=LS.get('stores',null)||["무모한초밥(상남점)", "무모한초밥 안중점", "무모한초밥 시흥능곡역점", "무모한초밥 대전탄방점", "무모한초밥 포천송우점", "무모한초밥불당점", "무모한 초밥(한남대점)", "무모한초밥(구리인창점)", "무모한초밥 대전봉명점", "무모한초밥 금암전북대점", "무모한초밥 안산초지점", "무모한초밥 거제고현점", "무모한초밥 목동점"];
+call('storeList').then(l=>{if(!Array.isArray(l)||!l.length)return;LS.set('stores',l);if(JSON.stringify(l)===JSON.stringify(STORES))return;STORES=l;const s=document.getElementById('ls');if(s){const v=s.value;s.innerHTML='';l.forEach(x=>{const o=document.createElement('option');o.textContent=x;s.appendChild(o)});if(l.indexOf(v)>=0)s.value=v}}).catch(()=>{});
 let A=LS.get('auth',null),D=null,P={},cart={},fav=[],cat='전체';
 const split=(p,a)=>{const s=p.tx?Math.round(a/1.1):a;return{sup:s,vat:a-s}};
 const items=()=>Object.entries(cart).filter(([id,q])=>q>0&&P[id]).map(([id,q])=>({id,q}));
