@@ -103,7 +103,7 @@ textarea{min-height:110px}
       <div id="so"></div>
     </section>
     <section id="s-itm" hidden>
-      <div class="m">품절로 바꾸면 점주앱에서 바로 '품절'로 보이고 담을 수 없습니다. 다시 누르면 판매중으로 돌아갑니다.</div>
+      <div class="m">준비중으로 바꾸면 점주앱에서 바로 '준비중'으로 보이고 담을 수 없습니다. 다시 누르면 판매중으로 돌아갑니다.</div>
       <div id="io"></div>
     </section>
     <section id="s-ntc" hidden>
@@ -187,7 +187,7 @@ async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중�
   +tbl(['도착일','주문번호','품목','공급가액','부가세','합계'],s.orders.map(o=>[esc(o.d.slice(5)),esc(o.no),esc(o.items.join(', ')),num(o.sup),num(o.vat),num(o.tot)]),['합계','','',num(s.sup),num(s.vat),num(s.tot)])
   +'<div class="m ponly" style="margin-top:10px">공급자 : (주)지앤원 · 신한은행 140-007-334740</div></div>').join('')}
 async function loadItm(){drawItm(await call('adminItems'))}
-function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class="n">'+esc(p.n)+'</div><div class="ip">'+esc(p.c)+' · '+num(p.pr)+'원</div></div>'+(p.v==='N'?'<button class="tg off" disabled>판매중지</button>':'<button class="tg '+(p.v==='품절'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='품절'?'Y':'품절')+'">'+(p.v==='품절'?'품절':'판매중')+'</button>')+'</div>').join('')}
+function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class="n">'+esc(p.n)+'</div><div class="ip">'+esc(p.c)+' · '+num(p.pr)+'원</div></div>'+(p.v==='N'?'<button class="tg off" disabled>판매중지</button>':'<button class="tg '+(p.v==='준비중'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='준비중'?'Y':'준비중')+'">'+(p.v==='준비중'?'준비중':'판매중')+'</button>')+'</div>').join('')}
 $('io').addEventListener('click',async e=>{const b=e.target.closest('.tg[data-id]');if(!b)return;b.disabled=true;b.textContent='바꾸는 중…';try{drawItm(await call('adminSetItem',{id:b.dataset.id,v:b.dataset.v}))}catch(x){fail(x);loadItm()}});
 $('sm').onchange=()=>loadTab();$('ss').onchange=()=>loadTab();
 $('pd').onchange=()=>loadTab();$('fm').onchange=()=>loadTab();
