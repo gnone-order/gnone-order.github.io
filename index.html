@@ -112,7 +112,7 @@ const ARGS={storeList:[],boot:['s','p'],placeOrder:['s','p','req'],readNotices:[
 const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);let r;try{r=await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
 const LS={get(k,d){try{const v=localStorage.getItem('gn_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gn_'+k,JSON.stringify(v))}catch(e){}}};
 let STORES=LS.get('stores',null)||["무모한초밥(상남점)", "무모한초밥 안중점", "무모한초밥 시흥능곡역점", "무모한초밥 대전탄방점", "무모한초밥 포천송우점", "무모한초밥불당점", "무모한 초밥(한남대점)", "무모한초밥(구리인창점)", "무모한초밥 대전봉명점", "무모한초밥 금암전북대점", "무모한초밥 안산초지점", "무모한초밥 거제고현점", "무모한초밥 목동점"];
-call('storeList').then(l=>{if(!Array.isArray(l)||!l.length)return;LS.set('stores',l);if(JSON.stringify(l)===JSON.stringify(STORES))return;STORES=l;const s=document.getElementById('ls');if(s){const v=s.value;s.innerHTML='';l.forEach(x=>{const o=document.createElement('option');o.textContent=x;s.appendChild(o)});if(l.indexOf(v)>=0)s.value=v}}).catch(()=>{});
+call('storeList').then(l=>{if(!Array.isArray(l)||!l.length)return;LS.set('stores',l);if(JSON.stringify(l)===JSON.stringify(STORES))return;STORES=l;const s=document.getElementById('ls');if(s){const v=s.value;s.innerHTML='';l.forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=STN(x);s.appendChild(o)});if(l.indexOf(v)>=0)s.value=v}}).catch(()=>{});
 let A=LS.get('auth',null),D=null,P={},cart={},fav=[],cat='전체';
 const split=(p,a)=>{const s=p.tx?Math.round(a/1.1):a;return{sup:s,vat:a-s}};
 const items=()=>Object.entries(cart).filter(([id,q])=>q>0&&P[id]&&!P[id].so).map(([id,q])=>({id,q}));
@@ -123,6 +123,7 @@ const ov=$('#ov'),sh=$('#sh');const close=()=>ov.classList.remove('open');
 ov.addEventListener('click',e=>{if(e.target===ov&&A)close()});
 
 /* 로그인 */
+const STN=s=>{s=String(s);return /무모한\s*초밥/.test(s)?'무모한초밥 '+s.replace(/무모한\s*초밥/,'').replace(/[()]/g,'').trim():s.replace(/[()]/g,'').trim()};
 async function login(){
   $('#bar').style.display='none';
   if($('#ld'))$('#ld').textContent='아래에서 매장을 고르고 PIN 번호를 넣어 주세요.';
@@ -131,7 +132,7 @@ async function login(){
     try{list=await call('storeList')}catch(e){sh.innerHTML='<h3 id="shT">연결이 안 됩니다</h3><p class="err"></p>';sh.querySelector('.err').textContent=e.message;return}}
   LS.set('stores',list);ov.classList.add('open');
   if(/[?&]test\b/.test(location.search)&&list.indexOf('본사테스트')<0)list=list.concat(['본사테스트']);
-  sh.innerHTML='<h3 id="shT">우리 매장을 골라 주세요</h3><select id="ls" aria-label="매장">'+list.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select>'+
+  sh.innerHTML='<h3 id="shT">우리 매장을 골라 주세요</h3><select id="ls" aria-label="매장">'+list.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')+'</select>'+
    '<div class="fld"><label for="lp">본사에서 받은 PIN 번호 4자리</label><input id="lp" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" style="width:100%;font-size:28px;border:1px solid var(--line);border-radius:10px;min-height:52px"></div>'+
    '<div class="err" id="le"></div><button class="btn pri" id="lg" style="width:100%">시작하기</button>';
   if(A)$('#ls').value=A.s;
@@ -145,7 +146,7 @@ $('#chg').onclick=login;
 function start(d){
   D=d;P=Object.fromEntries(d.catalog.map(p=>[p.id,p]));cart=LS.get('cart_'+A.s,{});if(String(A.s).replace(/\s/g,'').indexOf('본사테스트')>=0&&!window.__tc){window.__tc=1;cart={};LS.set('cart_'+A.s,cart)}fav=LS.get('fav_'+A.s,[]).filter(id=>P[id]);
   for(const id in cart)if(!P[id])delete cart[id];
-  $('#who').textContent=A.s;$('#app').innerHTML='';$('#app').append($('#main').content.cloneNode(true));$('#bar').style.display='';
+  $('#who').textContent=STN(A.s);$('#app').innerHTML='';$('#app').append($('#main').content.cloneNode(true));$('#bar').style.display='';
   $('#tel').textContent=d.tel?'문의 '+d.tel:'';
   bind();render();
 }
@@ -256,7 +257,7 @@ function bind(){
 $('#cartBtn').onclick=openCart;
 $('#go').onclick=()=>{
   const it=items(),t=totals(it),short=t.all<D.min;
-  sh.innerHTML=`<h3 id="shT">주문 확인 · ${esc(A.s)}</h3>
+  sh.innerHTML=`<h3 id="shT">주문 확인 · ${esc(STN(A.s))}</h3>
    ${it.map(i=>{const p=P[i.id];return `<div class="row"><span>${esc(p.n)} × ${i.q}${esc(p.u)}</span><span>${won(i.q*p.pr)}</span></div>`}).join('')}
    <div class="row" style="border-top:1px solid var(--line);margin-top:6px"><span>공급가액</span><span>${won(t.sup)}</span></div>
    <div class="row"><span>부가세</span><span>${won(t.vat)}</span></div><div class="row big"><span>합계</span><span>${won(t.all)}</span></div>

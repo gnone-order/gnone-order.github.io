@@ -146,7 +146,8 @@ async function call(f,extra,post){
    :await fetch(API+'?f='+f+'&q='+encodeURIComponent(JSON.stringify(q))).then(r=>r.json());
   if(!r.ok)throw new Error(r.e||'오류');return r.r;
 }
-function card(o,btn){return '<div class="c"><div class="r"><span class="st">'+esc(o.store)+'</span><span class="amt">'+won(o.tot)+'</span></div>'
+const STN=s=>{s=String(s);return /무모한\s*초밥/.test(s)?'무모한초밥 '+s.replace(/무모한\s*초밥/,'').replace(/[()]/g,'').trim():s.replace(/[()]/g,'').trim()};
+function card(o,btn){return '<div class="c"><div class="r"><span class="st">'+esc(STN(o.store))+'</span><span class="amt">'+won(o.tot)+'</span></div>'
  +'<div class="m">입금자명 <b>'+esc(o.payer)+'</b> · '+esc(o.no)+'<br>주문 '+esc(o.at)+' · 도착 '+esc(o.d)+'</div>'
  +'<div class="m">'+esc(o.items.join(', '))+'</div>'+(o.memo?'<div class="p">요청: '+esc(o.memo)+'</div>':'')+btn(o)+'</div>'}
 function draw(r){
@@ -176,14 +177,14 @@ async function init(){if(INIT)return INIT;INIT=await call('adminInit');
  $('pd').innerHTML=INIT.days.map(d=>'<option>'+d+'</option>').join('');
  const ms=[];const p=INIT.month.split('-').map(Number);for(let i=0;i<6;i++){const y=p[0]-(p[1]-i<=0?1:0),m=((p[1]-1-i)%12+12)%12+1;ms.push(y+'-'+String(m).padStart(2,'0'))}
  $('fm').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');$('sm').innerHTML=$('fm').innerHTML;
- $('ss').innerHTML='<option value="">전체 매장</option>'+INIT.stores.map(s=>'<option>'+esc(s)+'</option>').join('');
- $('stl').innerHTML=INIT.stores.map(s=>'<label><input type="checkbox" value="'+esc(s)+'"> '+esc(s)+'</label>').join('');
+ $('ss').innerHTML='<option value="">전체 매장</option>'+INIT.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('');
+ $('stl').innerHTML=INIT.stores.map(s=>'<label><input type="checkbox" value="'+esc(s)+'"> '+esc(STN(s))+'</label>').join('');
  return INIT}
 async function loadPick(){$('po').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminPick',{d:$('pd').value});
  if(!r.n){$('po').innerHTML='<div class="empty">'+esc(r.d)+' 도착 출고할 주문이 없습니다.'+(r.wait?' (입금대기 '+r.wait+'건)':'')+'</div>';return}
  $('po').innerHTML='<h1 class="ponly">'+esc(r.d)+' 도착분 출고 합계</h1><div class="c"><div class="big">'+r.n+'건</div><div class="m">'+esc(r.d)+' 도착분 · 입금확인된 주문만'+(r.wait?' · <span class="wt">입금대기 '+r.wait+'건 제외</span>':'')+'</div></div>'
   +'<h2>품목별 합계</h2>'+tbl(['품명','수량(팩)'],r.sum.map(x=>[esc(x[0]),num(x[1])]))
-  +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(s.store)+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+'<div class="inv noprint"><input inputmode="numeric" placeholder="송장번호" value="'+esc(s.inv||'')+'" data-nos="'+esc((s.nos||[]).join(','))+'"><button data-inv>'+(s.inv?'수정':'저장')+'</button></div>'+(s.inv?'<div class="m ponly">송장 '+esc(s.inv)+'</div>':'')+'</div>').join('')}
+  +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(STN(s.store))+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+'<div class="inv noprint"><input inputmode="numeric" placeholder="송장번호" value="'+esc(s.inv||'')+'" data-nos="'+esc((s.nos||[]).join(','))+'"><button data-inv>'+(s.inv?'수정':'저장')+'</button></div>'+(s.inv?'<div class="m ponly">송장 '+esc(s.inv)+'</div>':'')+'</div>').join('')}
 async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminFee',{m:$('fm').value});
  const sn=r.stores.reduce((a,x)=>a+x[1],0);
  $('fo').innerHTML='<h1 class="ponly">'+esc(r.m)+' 주안 본사 수수료 정산</h1><div class="c row2"><div><div class="m">매출(부가세 포함)</div><div class="big">'+won(r.a)+'</div></div><div><div class="m">주안 본사 수수료</div><div class="big">'+won(r.f)+'</div></div></div>'
@@ -199,7 +200,7 @@ document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>window.print(
 async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminStmt',{m:$('sm').value,s:$('ss').value});
  if(!r.stores.length){$('so').innerHTML='<div class="empty">'+esc(r.m)+' 입금확인된 주문이 없습니다.</div>';return}
  const ym=r.m.split('-');
- $('so').innerHTML=r.stores.map(s=>'<div class="st2"><h1 class="ponly">'+ym[0]+'년 '+Number(ym[1])+'월 거래 명세서</h1><div class="c"><div class="r"><span class="st">'+esc(s.store)+'</span><span class="amt">'+won(s.tot)+'</span></div><div class="m">'+(s.biz?'사업자번호 '+esc(s.biz.replace(/^(\d{3})(\d{2})(\d{5})$/,'$1-$2-$3'))+' · ':'')+ym[0]+'년 '+Number(ym[1])+'월 도착분 · '+s.orders.length+'건</div></div>'
+ $('so').innerHTML=r.stores.map(s=>'<div class="st2"><h1 class="ponly">'+ym[0]+'년 '+Number(ym[1])+'월 거래 명세서</h1><div class="c"><div class="r"><span class="st">'+esc(STN(s.store))+'</span><span class="amt">'+won(s.tot)+'</span></div><div class="m">'+(s.biz?'사업자번호 '+esc(s.biz.replace(/^(\d{3})(\d{2})(\d{5})$/,'$1-$2-$3'))+' · ':'')+ym[0]+'년 '+Number(ym[1])+'월 도착분 · '+s.orders.length+'건</div></div>'
   +tbl(['도착일','주문번호','품목','공급가액','부가세','합계'],s.orders.map(o=>[esc(o.d.slice(5)),esc(o.no),esc(o.items.join(', ')),num(o.sup),num(o.vat),num(o.tot)]),['합계','','',num(s.sup),num(s.vat),num(s.tot)])
   +'<div class="m ponly" style="margin-top:10px">공급자 : (주)지앤원 · 신한은행 140-007-334740</div></div>').join('')}
 async function loadItm(){drawItm(await call('adminItems'))}
@@ -219,7 +220,7 @@ function pParse(text){const seen={};for(const p of OC){const a=p.n,b=a.replace(/
  hits.sort((a,b)=>a.i-b.i);const out={};hits.forEach((h,n)=>{const q=pNum(z.slice(h.e,n+1<hits.length?hits[n+1].i:z.length));out[h.id]=(out[h.id]||0)+(q||1)});return out}
 function oTot(){let t=0;for(const p of OC){t+=(OQ[p.id]||0)*p.pr}$('otot').textContent=won(t);return t}
 function drawO(){$('ol').innerHTML=OC.map(p=>'<div class="oq'+(OQ[p.id]?' on':'')+'"><div><div style="font-size:14.5px">'+esc(p.n)+(p.so?' <span class="wt">준비중</span>':'')+'</div><div class="m">'+num(p.pr)+'원</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+(OQ[p.id]||'')+'" placeholder="0"></div>').join('');oTot()}
-async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option>'+esc(s)+'</option>').join('')}
+async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')}
  if(!$('od').value){await init();$('od').value=INIT.days[0]}drawO()}
 $('pxo').onclick=()=>{TAB='ord';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));['pay','pick','fee','stm','itm','ntc','ord'].forEach(t=>$('s-'+t).hidden=t!=='ord');scrollTo(0,0);loadTab()};
 $('oback').onclick=()=>document.querySelector('[data-tab=pay]').click();
