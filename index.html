@@ -122,6 +122,7 @@ ov.addEventListener('click',e=>{if(e.target===ov&&A)close()});
 /* 로그인 */
 async function login(){
   $('#bar').style.display='none';
+  if($('#ld'))$('#ld').textContent='아래에서 매장을 고르고 PIN 번호를 넣어 주세요.';
   let list=(STORES&&STORES.length)?STORES:LS.get('stores',[]);
   if(!list.length){sh.innerHTML='<h3 id="shT">우리 매장을 골라 주세요</h3><p class="load">매장 목록 불러오는 중…</p>';ov.classList.add('open');
     try{list=await call('storeList')}catch(e){sh.innerHTML='<h3 id="shT">연결이 안 됩니다</h3><p class="err"></p>';sh.querySelector('.err').textContent=e.message;return}}
