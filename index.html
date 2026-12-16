@@ -88,7 +88,7 @@ h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
   <button class="nb" id="nb" style="display:none"></button>
   <div class="notice"><span>평일 <b id="cutT"></b>까지 주문하면 <b id="earliest"></b> 도착</span><span id="left" class="sub"></span></div>
   <div class="quick"><button class="btn ink" id="reorder">지난 주문 그대로 담기</button><button class="btn" id="clear">장바구니 비우기</button></div>
-  <button class="btn" id="voice" style="width:100%;margin:-2px 0 10px;border-color:var(--em);color:var(--em)">🎤 말로 주문하기</button>
+  <button class="btn" id="voice" style="width:100%;margin:-2px 0 10px;border-color:var(--em);color:var(--em)">🎤 음성 주문</button>
   <input type="search" id="q" placeholder="품목 검색 (예: 유부, 새우)" aria-label="품목 검색">
   <div class="chips" id="cats" role="group" aria-label="분류"></div>
   <div id="list"></div>
@@ -179,7 +179,7 @@ function renderMine(){
 function setQty(id,q){q=Math.max(0,Math.min(999,q|0));if(q)cart[id]=q;else delete cart[id];saveCart();
   const r=document.querySelector(`.item[data-id="${CSS.escape(id)}"]`);if(r){const i=r.querySelector('input');if(document.activeElement!==i)i.value=q;r.querySelector('.step').classList.toggle('on',q>0)}renderBar()}
 function fill(o){cart={};let miss=0;for(const [id,q] of o.items){if(P[id])cart[id]=(cart[id]||0)+q;else miss++}saveCart();renderList();renderBar();toast(label(o.d)+' 주문을 담았습니다'+(miss?` (판매 중지 ${miss}개 제외)`:''))}
-/* 말로 주문하기 */
+/* 음성 주문 */
 const VA={'헤드온':'왕새우튀김','왕새우':'왕새우튀김','게살':'이게조아','이게':'이게조아','유부':'조미유부','오일':'오일','기름':'오일','장어':'장어','스시로봇':'오일','우삼겹':'우삼겹','솔방울':'솔방울한치','닭꼬치':'닭고기살꼬치','꼬치':'닭고기살꼬치','새우볼':'새우볼','게맛살':'게맛살튀김','계란':'냉장계란','메밀':'메밀면','우동':'우동면','노바시':'노바시새우','오징어':'오징어슬라이스','와사비':'타코와사비','갑오징어':'갑오징어'};
 const KN={'한':1,'하나':1,'두':2,'둘':2,'세':3,'셋':3,'석':3,'네':4,'넷':4,'넉':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'스무':20,'스물':20,'서른':30,'마흔':40,'쉰':50};
 const SN={'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9};
@@ -203,7 +203,7 @@ function vParse(text){const z=nz(text),keys=vKeys(),hits=[],used=new Array(z.len
   hits.forEach((h,n)=>{const seg=z.slice(h.e,n+1<hits.length?hits[n+1].i:z.length);const q=vNum(seg);if(!P[h.id]||P[h.id].so)return;out[h.id]=(out[h.id]||0)+(q||1)});
   return out}
 function openVoice(){
-  sh.innerHTML='<h3 id="shT">🎤 말로 주문하기</h3><p class="sub">예: "유부 열 팩, 이게조아 다섯 개, 가리비 세 팩"</p><button class="btn pri" id="vmic" style="width:100%;font-size:17px">🎤 눌러서 말하기</button><textarea id="vtx" rows="3" placeholder="말한 내용이 여기에 적힙니다. 직접 적어도 됩니다." style="width:100%;margin-top:10px;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font-family:inherit"></textarea><div id="vres"></div><div class="acts"><button class="btn" id="vx">닫기</button><button class="btn pri" id="vok" disabled>장바구니에 담기</button></div>';
+  sh.innerHTML='<h3 id="shT">🎤 음성 주문</h3><p class="sub">품목과 수량을 말씀해 주세요. 예: "유부 열 팩, 이게조아 다섯 개, 가리비 세 팩"</p><button class="btn pri" id="vmic" style="width:100%;font-size:17px">🎤 눌러서 말하기</button><textarea id="vtx" rows="3" placeholder="말한 내용이 여기에 적힙니다. 직접 적어도 됩니다." style="width:100%;margin-top:10px;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font-family:inherit"></textarea><div id="vres"></div><div class="acts"><button class="btn" id="vx">닫기</button><button class="btn pri" id="vok" disabled>장바구니에 담기</button></div>';
   ov.classList.add('open');let found={};
   const show=()=>{found=vParse($('#vtx').value);const ids=Object.keys(found);
     $('#vres').innerHTML=ids.length?'<div style="margin-top:10px">'+ids.map(id=>`<div class="sub" style="display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid var(--line);color:inherit"><span>${esc(P[id].n)}</span><b>${found[id]} ${esc(P[id].u)}</b></div>`).join('')+'</div><p class="sub">수량이 틀리면 담은 뒤 목록에서 고치면 됩니다.</p>':($('#vtx').value.trim()?'<p class="sub" style="margin-top:10px">알아들은 품목이 없습니다. 품목 이름을 또박또박 다시 말해 주세요.</p>':'');
