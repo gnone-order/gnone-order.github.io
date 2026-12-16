@@ -127,6 +127,7 @@ async function login(){
   if(!list.length){sh.innerHTML='<h3 id="shT">우리 매장을 골라 주세요</h3><p class="load">매장 목록 불러오는 중…</p>';ov.classList.add('open');
     try{list=await call('storeList')}catch(e){sh.innerHTML='<h3 id="shT">연결이 안 됩니다</h3><p class="err"></p>';sh.querySelector('.err').textContent=e.message;return}}
   LS.set('stores',list);ov.classList.add('open');
+  if(/[?&]test\b/.test(location.search)&&list.indexOf('본사테스트')<0)list=list.concat(['본사테스트']);
   sh.innerHTML='<h3 id="shT">우리 매장을 골라 주세요</h3><select id="ls" aria-label="매장">'+list.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select>'+
    '<div class="fld"><label for="lp">본사에서 받은 PIN 번호 4자리</label><input id="lp" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" style="width:100%;font-size:28px;border:1px solid var(--line);border-radius:10px;min-height:52px"></div>'+
    '<div class="err" id="le"></div><button class="btn pri" id="lg" style="width:100%">시작하기</button>';
