@@ -178,7 +178,7 @@ async function init(){if(INIT)return INIT;INIT=await call('adminInit');
  const ms=[];const p=INIT.month.split('-').map(Number);for(let i=0;i<6;i++){const y=p[0]-(p[1]-i<=0?1:0),m=((p[1]-1-i)%12+12)%12+1;ms.push(y+'-'+String(m).padStart(2,'0'))}
  $('fm').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');$('sm').innerHTML=$('fm').innerHTML;
  $('ss').innerHTML='<option value="">전체 매장</option>'+INIT.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('');
- $('stl').innerHTML=INIT.stores.map(s=>'<label><input type="checkbox" value="'+esc(s)+'"> '+esc(STN(s))+'</label>').join('');
+ {const sb=INIT.sb||{},bs=[...new Set(INIT.stores.map(s=>sb[s]||'무모한초밥'))];$('stl').innerHTML=bs.map(b=>(bs.length>1?'<label style="flex-basis:100%;font-weight:800"><input type="checkbox" data-brand="'+esc(b)+'"> '+esc(b)+' 전체</label>':'')+INIT.stores.filter(s=>(sb[s]||'무모한초밥')===b).map(s=>'<label><input type="checkbox" value="'+esc(s)+'" data-b="'+esc(b)+'"> '+esc(STN(s))+'</label>').join('')).join('');$('stl').onchange=e=>{const x=e.target;if(x.dataset.brand)$('stl').querySelectorAll('input[data-b]').forEach(i=>{if(i.dataset.b===x.dataset.brand)i.checked=x.checked})}}
  return INIT}
 async function loadPick(){$('po').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminPick',{d:$('pd').value});
  if(!r.n){$('po').innerHTML='<div class="empty">'+esc(r.d)+' 도착 출고할 주문이 없습니다.'+(r.wait?' (입금대기 '+r.wait+'건)':'')+'</div>';return}
@@ -204,23 +204,24 @@ async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중�
   +tbl(['도착일','주문번호','품목','공급가액','부가세','합계'],s.orders.map(o=>[esc(o.d.slice(5)),esc(o.no),esc(o.items.join(', ')),num(o.sup),num(o.vat),num(o.tot)]),['합계','','',num(s.sup),num(s.vat),num(s.tot)])
   +'<div class="m ponly" style="margin-top:10px">공급자 : (주)지앤원 · 신한은행 140-007-334740</div></div>').join('')}
 async function loadItm(){drawItm(await call('adminItems'))}
-function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class="n">'+esc(p.n)+'</div><div class="ip">'+esc(p.c)+' · '+num(p.pr)+'원</div></div>'+(p.v==='N'?'<button class="tg off" disabled>판매중지</button>':'<button class="tg '+(p.v==='준비중'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='준비중'?'Y':'준비중')+'">'+(p.v==='준비중'?'준비중':'판매중')+'</button>')+'</div>').join('')}
+function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class="n">'+(p.b&&p.b!=='무모한초밥'?'<span class="wt">'+esc(p.b)+'</span> ':'')+esc(p.n)+'</div><div class="ip">'+esc(p.c)+' · '+num(p.pr)+'원</div></div>'+(p.v==='N'?'<button class="tg off" disabled>판매중지</button>':'<button class="tg '+(p.v==='준비중'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='준비중'?'Y':'준비중')+'">'+(p.v==='준비중'?'준비중':'판매중')+'</button>')+'</div>').join('')}
 $('io').addEventListener('click',async e=>{const b=e.target.closest('.tg[data-id]');if(!b)return;b.disabled=true;b.textContent='바꾸는 중…';try{drawItm(await call('adminSetItem',{id:b.dataset.id,v:b.dataset.v}))}catch(x){fail(x);loadItm()}});
 $('po').addEventListener('click',async e=>{const b=e.target.closest('[data-inv]');if(!b)return;const i=b.previousElementSibling;b.disabled=true;b.textContent='저장 중…';try{await call('adminSetInv',{nos:i.dataset.nos.split(','),inv:i.value.trim()});b.textContent='✔ 저장됨';toast2('송장번호를 저장했습니다 · 점주앱에 배송조회가 표시됩니다')}catch(x){fail(x);b.textContent='저장'}b.disabled=false});
 function toast2(m){$('t').textContent=m}
-let OC=null,OQ={};
+let OC=null,OQ={},SB={};
+const curCat=()=>{const b=SB[$('om').value];return b?OC.filter(p=>(p.b||'무모한초밥')===b):OC};
 const nz=s=>String(s).replace(/\s+/g,'').toLowerCase();
 const VA={'헤드온':'왕새우튀김','왕새우':'왕새우튀김','게살':'이게조아','이게':'이게조아','유부':'조미유부','오일':'오일','기름':'오일','장어':'장어','스시로봇':'오일','우삼겹':'우삼겹','솔방울':'솔방울한치','닭꼬치':'닭고기살꼬치','꼬치':'닭고기살꼬치','새우볼':'새우볼','게맛살':'게맛살튀김','계란':'냉장계란','메밀':'메밀면','우동':'우동면','노바시':'노바시새우','오징어':'오징어슬라이스','와사비':'타코와사비','갑오징어':'갑오징어'};
 const KN={'한':1,'하나':1,'두':2,'둘':2,'세':3,'셋':3,'석':3,'네':4,'넷':4,'넉':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'스무':20,'스물':20,'서른':30,'마흔':40,'쉰':50};
 function pNum(t){let m=t.match(/\d+/);if(m)return +m[0];m=t.match(/(스물|스무|서른|마흔|쉰|열)?\s*(하나|한|둘|두|셋|세|석|넷|네|넉|다섯|여섯|일곱|여덟|아홉)?/);if(m&&(m[1]||m[2])){const n=(m[1]?KN[m[1]]:0)+(m[2]?KN[m[2]]:0);if(n)return n}return 0}
-function pParse(text){const seen={};for(const p of OC){const a=p.n,b=a.replace(/\(.*?\)/g,''),c=b.replace(/^(초밥용|냉동|냉장)\s*/,''),d=c.replace(/[\d.]+\s*(g|kg|l|ml|미|매|ea|팩|개)\b/gi,'').replace(/[\d.]+$/,'');for(const k of [a,b,c,d]){const z=nz(k);if(z.length>=2)(seen[z]=seen[z]||new Set()).add(p.id)}}
- for(const [al,t] of Object.entries(VA)){const ids=OC.filter(p=>nz(p.n).includes(nz(t))).map(p=>p.id);if(ids.length===1)(seen[nz(al)]=seen[nz(al)]||new Set()).add(ids[0])}
+function pParse(text){const seen={};for(const p of curCat()){const a=p.n,b=a.replace(/\(.*?\)/g,''),c=b.replace(/^(초밥용|냉동|냉장)\s*/,''),d=c.replace(/[\d.]+\s*(g|kg|l|ml|미|매|ea|팩|개)\b/gi,'').replace(/[\d.]+$/,'');for(const k of [a,b,c,d]){const z=nz(k);if(z.length>=2)(seen[z]=seen[z]||new Set()).add(p.id)}}
+ for(const [al,t] of Object.entries(VA)){const ids=curCat().filter(p=>nz(p.n).includes(nz(t))).map(p=>p.id);if(ids.length===1)(seen[nz(al)]=seen[nz(al)]||new Set()).add(ids[0])}
  const keys=Object.entries(seen).filter(([z,v])=>v.size===1).map(([z,v])=>[z,[...v][0]]).sort((x,y)=>y[0].length-x[0].length);
  const z=nz(text),used=new Array(z.length).fill(0),hits=[];for(const [k,id] of keys){let i=z.indexOf(k);while(i>=0){let f=true;for(let j=i;j<i+k.length;j++)if(used[j]){f=false;break}if(f){for(let j=i;j<i+k.length;j++)used[j]=1;hits.push({i,e:i+k.length,id})}i=z.indexOf(k,i+1)}}
  hits.sort((a,b)=>a.i-b.i);const out={};hits.forEach((h,n)=>{const q=pNum(z.slice(h.e,n+1<hits.length?hits[n+1].i:z.length));out[h.id]=(out[h.id]||0)+(q||1)});return out}
-function oTot(){let t=0;for(const p of OC){t+=(OQ[p.id]||0)*p.pr}$('otot').textContent=won(t);return t}
-function drawO(){$('ol').innerHTML=OC.map(p=>'<div class="oq'+(OQ[p.id]?' on':'')+'"><div><div style="font-size:14.5px">'+esc(p.n)+(p.so?' <span class="wt">준비중</span>':'')+'</div><div class="m">'+num(p.pr)+'원</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+(OQ[p.id]||'')+'" placeholder="0"></div>').join('');oTot()}
-async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')}
+function oTot(){let t=0;for(const p of curCat()){t+=(OQ[p.id]||0)*p.pr}$('otot').textContent=won(t);return t}
+function drawO(){$('ol').innerHTML=curCat().map(p=>'<div class="oq'+(OQ[p.id]?' on':'')+'"><div><div style="font-size:14.5px">'+esc(p.n)+(p.so?' <span class="wt">준비중</span>':'')+'</div><div class="m">'+num(p.pr)+'원</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+(OQ[p.id]||'')+'" placeholder="0"></div>').join('');oTot()}
+async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;SB=r.sb||{};$('om').onchange=()=>{OQ={};drawO()};$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')}
  if(!$('od').value){await init();$('od').value=INIT.days[0]}drawO()}
 $('pxo').onclick=()=>{TAB='ord';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));['pay','pick','fee','stm','itm','ntc','ord'].forEach(t=>$('s-'+t).hidden=t!=='ord');scrollTo(0,0);loadTab()};
 $('oback').onclick=()=>document.querySelector('[data-tab=pay]').click();
