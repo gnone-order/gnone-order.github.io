@@ -51,6 +51,8 @@ textarea{min-height:110px}
 .pcs{border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:14px;font-weight:600}.pcs.okk{background:#e8f6ee;color:#0a7a4f}.pcs.bad{background:#fdecea;color:#c62828}
 .it{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:9px 11px;margin:6px 0}
 .it .n{font-size:14.5px}.it .ip{color:#777;font-size:12.5px}.tb th{white-space:nowrap}.tg{border:0;border-radius:18px;padding:7px 12px;font-size:13.5px;font-weight:700;min-width:74px}.tg.on{background:#e8f6ee;color:#0a7a4f}.tg.so{background:#fdecea;color:#c62828}.tg.off{background:#eee;color:#888}
+.inv{display:flex;gap:6px;margin-top:8px}.inv input{flex:1;font-size:15px;padding:9px;border:1px solid #ccc;border-radius:9px}.inv button{border:0;background:#0a7a4f;color:#fff;border-radius:9px;padding:0 14px;font-weight:700}
+.oq{display:grid;grid-template-columns:1fr 84px;gap:8px;align-items:center;background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:8px 10px;margin:5px 0}.oq input{font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px;width:100%;text-align:right}.oq.on{border-color:#0a7a4f;background:#f2faf6}
 .st2{page-break-after:always}.st2:last-child{page-break-after:auto}
 .pr{background:#fff;border:1px solid #0a7a4f;color:#0a7a4f;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;margin-top:10px;width:100%}
 .ponly{display:none}
@@ -83,6 +85,7 @@ textarea{min-height:110px}
     <div id="e"></div>
     <section id="s-pay">
       <div id="pcs" class="pcs noprint" hidden></div>
+      <button class="pr noprint" id="pxo" style="margin-top:10px">＋ 대리주문 (전화·카톡 주문 넣기)</button>
       <div class="m">통장 입금(입금자명·금액)을 확인하고 누르세요. 확인하면 5분 안에 이카운트 주문서가 자동으로 만들어집니다.</div>
       <h2 id="h1">입금대기</h2><div id="w"></div>
       <h2>입금확인한 주문 (오늘·전송 대기)</h2><div id="d"></div>
@@ -105,6 +108,19 @@ textarea{min-height:110px}
     <section id="s-itm" hidden>
       <div class="m">준비중으로 바꾸면 점주앱에서 바로 '준비중'으로 보이고 담을 수 없습니다. 다시 누르면 판매중으로 돌아갑니다.</div>
       <div id="io"></div>
+    </section>
+    <section id="s-ord" hidden>
+      <h2>대리주문 · 전화·카톡으로 받은 주문</h2>
+      <div class="row2"><select id="om"></select><input type="date" id="od" style="font-size:16px;padding:10px;border:1px solid #ccc;border-radius:10px"></div>
+      <textarea id="ot" placeholder="카톡·문자 내용을 붙여넣고 [채우기]를 누르면 수량이 자동으로 들어갑니다. 예) 유부 10, 이게조아 5, 가리비 3" style="margin-top:8px;min-height:80px"></textarea>
+      <button class="pr" id="ofill" style="margin-top:6px">채우기</button>
+      <div id="ol" style="margin-top:8px"></div>
+      <input type="text" id="omemo" maxlength="100" placeholder="요청사항 (선택)" style="margin-top:8px">
+      <div class="kp" style="margin-top:10px"><label><input type="radio" name="omd" value="wait" checked> 입금대기</label><label><input type="radio" name="omd" value="paid"> 입금확인 (이카운트 자동 전송)</label><label><input type="radio" name="omd" value="slip"> 이카운트 이미 입력</label></div>
+      <input type="text" id="oslip" placeholder="이카운트 전표번호 (예: 12/16-5)" style="display:none">
+      <div class="c" style="margin-top:8px"><div class="r"><span class="st">합계</span><span class="amt" id="otot">0원</span></div></div>
+      <button class="btn go" id="osend">주문 넣기</button>
+      <button class="pr" id="oback">← 입금 화면으로</button>
     </section>
     <section id="s-ntc" hidden>
       <h2>새 공지·DM</h2>
@@ -167,7 +183,7 @@ async function loadPick(){$('po').innerHTML='<div class="empty">불러오는 중
  if(!r.n){$('po').innerHTML='<div class="empty">'+esc(r.d)+' 도착 출고할 주문이 없습니다.'+(r.wait?' (입금대기 '+r.wait+'건)':'')+'</div>';return}
  $('po').innerHTML='<h1 class="ponly">'+esc(r.d)+' 도착분 출고 합계</h1><div class="c"><div class="big">'+r.n+'건</div><div class="m">'+esc(r.d)+' 도착분 · 입금확인된 주문만'+(r.wait?' · <span class="wt">입금대기 '+r.wait+'건 제외</span>':'')+'</div></div>'
   +'<h2>품목별 합계</h2>'+tbl(['품명','수량(팩)'],r.sum.map(x=>[esc(x[0]),num(x[1])]))
-  +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(s.store)+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+'</div>').join('')}
+  +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(s.store)+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+'<div class="inv noprint"><input inputmode="numeric" placeholder="송장번호" value="'+esc(s.inv||'')+'" data-nos="'+esc((s.nos||[]).join(','))+'"><button data-inv>'+(s.inv?'수정':'저장')+'</button></div>'+(s.inv?'<div class="m ponly">송장 '+esc(s.inv)+'</div>':'')+'</div>').join('')}
 async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminFee',{m:$('fm').value});
  const sn=r.stores.reduce((a,x)=>a+x[1],0);
  $('fo').innerHTML='<h1 class="ponly">'+esc(r.m)+' 주안 본사 수수료 정산</h1><div class="c row2"><div><div class="m">매출(부가세 포함)</div><div class="big">'+won(r.a)+'</div></div><div><div class="m">주안 본사 수수료</div><div class="big">'+won(r.f)+'</div></div></div>'
@@ -177,8 +193,8 @@ async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중�
   +'<div class="m noprint" style="margin-top:8px">수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
 function drawN(l){$('nl').innerHTML=l.length?l.map(n=>'<div class="c"><div class="r"><span class="st">'+esc(n.t)+'</span><span class="m">'+esc(n.at)+'</span></div><div class="m">'+(n.to==='전체'?'전체 공지':'DM → '+esc(n.to))+' · '+esc(n.rd)+'</div><div class="m" style="white-space:pre-wrap;color:#333">'+esc(n.b)+'</div></div>').join(''):'<div class="empty">보낸 공지가 없습니다.</div>'}
 async function loadN(){drawN(await call('adminNotices'))}
-async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else await loadN()}catch(x){fail(x)}}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['pay','pick','fee','stm','itm','ntc'].forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
+async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else if(TAB==='ord')await loadOrd();else await loadN()}catch(x){fail(x)}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['pay','pick','fee','stm','itm','ntc','ord'].forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
 document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>window.print());
 async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminStmt',{m:$('sm').value,s:$('ss').value});
  if(!r.stores.length){$('so').innerHTML='<div class="empty">'+esc(r.m)+' 입금확인된 주문이 없습니다.</div>';return}
@@ -189,6 +205,31 @@ async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중�
 async function loadItm(){drawItm(await call('adminItems'))}
 function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class="n">'+esc(p.n)+'</div><div class="ip">'+esc(p.c)+' · '+num(p.pr)+'원</div></div>'+(p.v==='N'?'<button class="tg off" disabled>판매중지</button>':'<button class="tg '+(p.v==='준비중'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='준비중'?'Y':'준비중')+'">'+(p.v==='준비중'?'준비중':'판매중')+'</button>')+'</div>').join('')}
 $('io').addEventListener('click',async e=>{const b=e.target.closest('.tg[data-id]');if(!b)return;b.disabled=true;b.textContent='바꾸는 중…';try{drawItm(await call('adminSetItem',{id:b.dataset.id,v:b.dataset.v}))}catch(x){fail(x);loadItm()}});
+$('po').addEventListener('click',async e=>{const b=e.target.closest('[data-inv]');if(!b)return;const i=b.previousElementSibling;b.disabled=true;b.textContent='저장 중…';try{await call('adminSetInv',{nos:i.dataset.nos.split(','),inv:i.value.trim()});b.textContent='✔ 저장됨';toast2('송장번호를 저장했습니다 · 점주앱에 배송조회가 표시됩니다')}catch(x){fail(x);b.textContent='저장'}b.disabled=false});
+function toast2(m){$('t').textContent=m}
+let OC=null,OQ={};
+const nz=s=>String(s).replace(/\s+/g,'').toLowerCase();
+const VA={'헤드온':'왕새우튀김','왕새우':'왕새우튀김','게살':'이게조아','이게':'이게조아','유부':'조미유부','오일':'오일','기름':'오일','장어':'장어','스시로봇':'오일','우삼겹':'우삼겹','솔방울':'솔방울한치','닭꼬치':'닭고기살꼬치','꼬치':'닭고기살꼬치','새우볼':'새우볼','게맛살':'게맛살튀김','계란':'냉장계란','메밀':'메밀면','우동':'우동면','노바시':'노바시새우','오징어':'오징어슬라이스','와사비':'타코와사비','갑오징어':'갑오징어'};
+const KN={'한':1,'하나':1,'두':2,'둘':2,'세':3,'셋':3,'석':3,'네':4,'넷':4,'넉':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'스무':20,'스물':20,'서른':30,'마흔':40,'쉰':50};
+function pNum(t){let m=t.match(/\d+/);if(m)return +m[0];m=t.match(/(스물|스무|서른|마흔|쉰|열)?\s*(하나|한|둘|두|셋|세|석|넷|네|넉|다섯|여섯|일곱|여덟|아홉)?/);if(m&&(m[1]||m[2])){const n=(m[1]?KN[m[1]]:0)+(m[2]?KN[m[2]]:0);if(n)return n}return 0}
+function pParse(text){const seen={};for(const p of OC){const a=p.n,b=a.replace(/\(.*?\)/g,''),c=b.replace(/^(초밥용|냉동|냉장)\s*/,''),d=c.replace(/[\d.]+\s*(g|kg|l|ml|미|매|ea|팩|개)\b/gi,'').replace(/[\d.]+$/,'');for(const k of [a,b,c,d]){const z=nz(k);if(z.length>=2)(seen[z]=seen[z]||new Set()).add(p.id)}}
+ for(const [al,t] of Object.entries(VA)){const ids=OC.filter(p=>nz(p.n).includes(nz(t))).map(p=>p.id);if(ids.length===1)(seen[nz(al)]=seen[nz(al)]||new Set()).add(ids[0])}
+ const keys=Object.entries(seen).filter(([z,v])=>v.size===1).map(([z,v])=>[z,[...v][0]]).sort((x,y)=>y[0].length-x[0].length);
+ const z=nz(text),used=new Array(z.length).fill(0),hits=[];for(const [k,id] of keys){let i=z.indexOf(k);while(i>=0){let f=true;for(let j=i;j<i+k.length;j++)if(used[j]){f=false;break}if(f){for(let j=i;j<i+k.length;j++)used[j]=1;hits.push({i,e:i+k.length,id})}i=z.indexOf(k,i+1)}}
+ hits.sort((a,b)=>a.i-b.i);const out={};hits.forEach((h,n)=>{const q=pNum(z.slice(h.e,n+1<hits.length?hits[n+1].i:z.length));out[h.id]=(out[h.id]||0)+(q||1)});return out}
+function oTot(){let t=0;for(const p of OC){t+=(OQ[p.id]||0)*p.pr}$('otot').textContent=won(t);return t}
+function drawO(){$('ol').innerHTML=OC.map(p=>'<div class="oq'+(OQ[p.id]?' on':'')+'"><div><div style="font-size:14.5px">'+esc(p.n)+(p.so?' <span class="wt">준비중</span>':'')+'</div><div class="m">'+num(p.pr)+'원</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+(OQ[p.id]||'')+'" placeholder="0"></div>').join('');oTot()}
+async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option>'+esc(s)+'</option>').join('')}
+ if(!$('od').value){await init();$('od').value=INIT.days[0]}drawO()}
+$('pxo').onclick=()=>{TAB='ord';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));['pay','pick','fee','stm','itm','ntc','ord'].forEach(t=>$('s-'+t).hidden=t!=='ord');scrollTo(0,0);loadTab()};
+$('oback').onclick=()=>document.querySelector('[data-tab=pay]').click();
+$('ofill').onclick=()=>{const r=pParse($('ot').value);const n=Object.keys(r).length;if(!n){$('e').textContent='알아들은 품목이 없습니다. 품목 이름을 확인해 주세요.';return}$('e').textContent='';Object.assign(OQ,r);drawO()};
+$('ol').addEventListener('input',e=>{const i=e.target.closest('input[data-id]');if(!i)return;const v=parseInt(i.value.replace(/\D/g,''))||0;if(v)OQ[i.dataset.id]=v;else delete OQ[i.dataset.id];i.closest('.oq').classList.toggle('on',!!v);oTot()});
+document.querySelectorAll('[name=omd]').forEach(r=>r.onchange=()=>$('oslip').style.display=document.querySelector('[name=omd]:checked').value==='slip'?'block':'none');
+$('osend').onclick=async()=>{const b=$('osend'),items=Object.entries(OQ).filter(([id,q])=>q>0),st=$('om').value,mode=document.querySelector('[name=omd]:checked').value;$('e').textContent='';
+ if(!st){$('e').textContent='매장을 골라 주세요.';return}if(!items.length){$('e').textContent='수량을 넣어 주세요.';return}if(mode==='slip'&&!$('oslip').value.trim()){$('e').textContent='이카운트 전표번호를 적어 주세요.';return}
+ if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=st.replace(/무모한\s*초밥/,'')+' · '+won(oTot())+' · 한 번 더 누르면 주문';return}
+ b.disabled=true;b.textContent='넣는 중…';try{const r=await call('adminOrder',{store:st,d:$('od').value,items:items,m:$('omemo').value,mode:mode,slip:$('oslip').value},true);OQ={};$('ot').value='';$('omemo').value='';drawO();b.textContent='✔ '+r.no+' 주문을 넣었습니다';setTimeout(()=>{b.textContent='주문 넣기'},3000)}catch(x){fail(x);b.textContent='주문 넣기'}b.classList.remove('sure');b.disabled=false};
 $('sm').onchange=()=>loadTab();$('ss').onchange=()=>loadTab();
 $('pd').onchange=()=>loadTab();$('fm').onchange=()=>loadTab();
 document.querySelectorAll('[name=nm]').forEach(r=>r.onchange=()=>$('stw').hidden=document.querySelector('[name=nm]:checked').value!=='pick');
