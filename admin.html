@@ -56,6 +56,8 @@ textarea{min-height:110px}
 .st2{page-break-after:always}.st2:last-child{page-break-after:auto}
 .pr{background:#fff;border:1px solid #0a7a4f;color:#0a7a4f;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;margin-top:10px;width:100%}
 .ponly{display:none}
+.al{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #eef0f2;font-size:14px}.al input{font-size:16px;padding:7px;border:1px solid #ccc;border-radius:8px;width:100%;text-align:right}.al.pz{grid-template-columns:1fr 70px 70px 90px}.ah{color:#888;font-size:12px;border-bottom:0;padding-bottom:0}
+.aj{background:#f7f8f9;border-radius:8px;padding:8px 10px;margin-top:7px;font-size:13.5px}.aj .r button{border:0;border-radius:8px;padding:6px 10px;font-size:13px;background:#eceef0}.neg{color:#c62828}
 @media print{
  @page{size:A4;margin:12mm}
  body{background:#fff;font-size:12px}
@@ -86,6 +88,7 @@ textarea{min-height:110px}
     <section id="s-pay">
       <div id="pcs" class="pcs noprint" hidden></div>
       <button class="pr noprint" id="pxo" style="margin-top:10px">＋ 대리주문 (전화·카톡 주문 넣기)</button>
+      <button class="pr noprint" id="pxa" style="margin-top:8px">↩ 반품·클레임 조정</button>
       <div class="m">통장 입금(입금자명·금액)을 확인하고 누르세요. 확인하면 5분 안에 이카운트 주문서가 자동으로 만들어집니다.</div>
       <h2 id="h1">입금대기</h2><div id="w"></div>
       <h2>입금확인한 주문 (오늘·전송 대기)</h2><div id="d"></div>
@@ -121,6 +124,14 @@ textarea{min-height:110px}
       <div class="c" style="margin-top:8px"><div class="r" id="oshr" style="display:none"><span>택배비</span><span id="oshv">0원</span></div><div class="m" id="oshm" style="color:#0a7a4f;margin:0 0 6px"></div><div class="r"><span class="st">합계 (택배비 포함)</span><span class="amt" id="otot">0원</span></div></div>
       <button class="btn go" id="osend">주문 넣기</button>
       <button class="pr" id="oback">← 입금 화면으로</button>
+    </section>
+    <section id="s-adj" hidden>
+      <h2>반품·클레임 조정</h2>
+      <div class="m">주문은 그대로 두고, 뺄 수량만큼 마이너스 줄을 남깁니다. 정산서·수수료·점주 주문내역 합계에 바로 반영되고, 출고 합계와 이카운트 자동전송에는 들어가지 않습니다. <b>이카운트 반품은 이카운트에서 직접 입력해 주세요.</b></div>
+      <div class="row2" style="margin-top:10px"><select id="am"></select><select id="as"><option value="">전체 매장</option></select></div>
+      <div class="inv"><input type="text" id="ano" placeholder="주문번호로 찾기 (예: 261215-007)"><button id="anob">찾기</button></div>
+      <div id="al"></div>
+      <button class="pr" id="aback">← 입금 화면으로</button>
     </section>
     <section id="s-ntc" hidden>
       <h2>새 공지·DM</h2>
@@ -194,8 +205,8 @@ async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중�
   +'<div class="m noprint" style="margin-top:8px">수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
 function drawN(l){$('nl').innerHTML=l.length?l.map(n=>'<div class="c"><div class="r"><span class="st">'+esc(n.t)+'</span><span class="m">'+esc(n.at)+'</span></div><div class="m">'+(n.to==='전체'?'전체 공지':'DM → '+esc(n.to))+' · '+esc(n.rd)+'</div><div class="m" style="white-space:pre-wrap;color:#333">'+esc(n.b)+'</div></div>').join(''):'<div class="empty">보낸 공지가 없습니다.</div>'}
 async function loadN(){drawN(await call('adminNotices'))}
-async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else if(TAB==='ord')await loadOrd();else await loadN()}catch(x){fail(x)}}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['pay','pick','fee','stm','itm','ntc','ord'].forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
+async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else if(TAB==='ord')await loadOrd();else if(TAB==='adj')await loadAdj();else await loadN()}catch(x){fail(x)}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['pay','pick','fee','stm','itm','ntc','ord','adj'].forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
 document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>window.print());
 async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminStmt',{m:$('sm').value,s:$('ss').value});
  if(!r.stores.length){$('so').innerHTML='<div class="empty">'+esc(r.m)+' 입금확인된 주문이 없습니다.</div>';return}
@@ -224,7 +235,7 @@ function oTot(){let t=0;for(const p of curCat()){t+=(OQ[p.id]||0)*p.pr}const sp=
 function drawO(){$('ol').innerHTML=curCat().map(p=>'<div class="oq'+(OQ[p.id]?' on':'')+'"><div><div style="font-size:14.5px">'+esc(p.n)+(p.so?' <span class="wt">준비중</span>':'')+'</div><div class="m">'+num(p.pr)+'원</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+(OQ[p.id]||'')+'" placeholder="0"></div>').join('');oTot()}
 async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;SB=r.sb||{};OSHIP=r.ship||null;$('om').onchange=()=>{OQ={};drawO()};$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')}
  if(!$('od').value){await init();$('od').value=INIT.days[0]}drawO()}
-$('pxo').onclick=()=>{TAB='ord';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));['pay','pick','fee','stm','itm','ntc','ord'].forEach(t=>$('s-'+t).hidden=t!=='ord');scrollTo(0,0);loadTab()};
+$('pxo').onclick=()=>{TAB='ord';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));['pay','pick','fee','stm','itm','ntc','ord','adj'].forEach(t=>$('s-'+t).hidden=t!=='ord');scrollTo(0,0);loadTab()};
 $('oback').onclick=()=>document.querySelector('[data-tab=pay]').click();
 $('ofill').onclick=()=>{const r=pParse($('ot').value);const n=Object.keys(r).length;if(!n){$('e').textContent='알아들은 품목이 없습니다. 품목 이름을 확인해 주세요.';return}$('e').textContent='';Object.assign(OQ,r);drawO()};
 $('ol').addEventListener('input',e=>{const i=e.target.closest('input[data-id]');if(!i)return;const v=parseInt(i.value.replace(/\D/g,''))||0;if(v)OQ[i.dataset.id]=v;else delete OQ[i.dataset.id];i.closest('.oq').classList.toggle('on',!!v);oTot()});
@@ -233,6 +244,53 @@ $('osend').onclick=async()=>{const b=$('osend'),items=Object.entries(OQ).filter(
  if(!st){$('e').textContent='매장을 골라 주세요.';return}if(!items.length){$('e').textContent='수량을 넣어 주세요.';return}if(mode==='slip'&&!$('oslip').value.trim()){$('e').textContent='이카운트 전표번호를 적어 주세요.';return}
  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=st.replace(/무모한\s*초밥/,'')+' · '+won(oTot())+' · 한 번 더 누르면 주문';return}
  b.disabled=true;b.textContent='넣는 중…';try{const r=await call('adminOrder',{store:st,d:$('od').value,items:items,m:$('omemo').value,mode:mode,slip:$('oslip').value},true);OQ={};$('ot').value='';$('omemo').value='';drawO();b.textContent='✔ '+r.no+' 주문을 넣었습니다';setTimeout(()=>{b.textContent='주문 넣기'},3000)}catch(x){fail(x);b.textContent='주문 넣기'}b.classList.remove('sure');b.disabled=false};
+let AO=[],AW=['반품','클레임','미출고','단가조정','기타'],AQ=null;
+function goAdj(){TAB='adj';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));['pay','pick','fee','stm','itm','ntc','ord','adj'].forEach(t=>$('s-'+t).hidden=t!=='adj');scrollTo(0,0);loadTab()}
+$('pxa').onclick=()=>{AQ=null;goAdj()};$('aback').onclick=()=>document.querySelector('[data-tab=pay]').click();
+async function loadAdj(){await init();if(!$('am').options.length){$('am').innerHTML=$('fm').innerHTML;$('as').innerHTML=$('ss').innerHTML}
+ $('al').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminAdjList',AQ?{no:AQ}:{m:$('am').value,s:$('as').value});AO=r.orders;AW=r.why||AW;ATD=r.today;drawAdj()}
+let ATD='';
+const adjDef=o=>(o.d.slice(0,7)===ATD.slice(0,7)?o.d:ATD);
+function adjCard(o,i){const sl=o.slip&&o.slip!=='오류'?'이카운트 '+esc(o.slip):(o.slip==='오류'?'<span class="er">이카운트 전송 오류</span>':'');
+ return '<div class="c" data-i="'+i+'"><div class="r"><span class="st">'+esc(STN(o.store))+'</span><span class="amt">'+won(o.tot)+'</span></div>'
+ +'<div class="m">'+esc(o.no)+' · 도착 '+esc(o.d)+' · '+esc(o.st)+(sl?' · '+sl:'')+'</div>'
+ +'<div class="m">'+o.lines.map(l=>esc(l.n)+' '+l.q+(l.bx>1?'박스':'개')+(o.lines.filter(x=>x.id===l.id).length>1?' ('+num(l.p)+'원)':'')).join(', ')+'</div>'
+ +o.adjs.map(a=>'<div class="aj"><div class="r"><b>↩ '+esc(a.why)+' <span class="neg">'+won(a.tot)+'</span></b><span class="m" style="margin:0">'+esc(a.at)+' · '+esc(a.who)+'</span></div>'
+   +'<div>'+a.lines.map(x=>esc(x[0])+' '+x[1]).join(', ')+(a.memo?' · '+esc(a.memo):'')+' · 정산 '+esc(a.d)+'</div>'
+   +'<div class="r" style="margin-top:4px"><span class="'+(a.ec.indexOf('반영함')>=0?'ok':'wt')+'">'+esc(a.ec)+'</span>'+(a.ec.indexOf('반영함')>=0?'':'<span><button data-ae="'+esc(a.id)+'">이카운트 반영함</button> <button data-ax="'+esc(a.id)+'">지우기</button></span>')+'</div></div>').join('')
+ +(o.wait?'<div class="m wt" style="margin-top:8px">⏳ 이카운트 전송 대기 중 · 전송이 끝난 뒤(5분 안) 조정할 수 있습니다</div>':(o.lines.length?'<div class="af"></div><button class="btn un" data-ao="'+i+'">조정 넣기</button>':''))+'</div>'}
+function drawAdj(){$('al').innerHTML=AQ?'<div class="m">주문번호 \''+esc(AQ)+'\' 검색 결과 · <a href="#" id="aclr">월별 목록으로</a></div>':'';
+ $('al').innerHTML+=AO.length?AO.map(adjCard).join(''):'<div class="empty">입금확인 뒤의 주문이 없습니다.</div>';const c=$('aclr');if(c)c.onclick=e=>{e.preventDefault();AQ=null;$('ano').value='';loadTab()}}
+function adjForm(o){const w=LS.get('gn_adj_who')||'';
+ return '<div class="kp">'+AW.map((x,j)=>'<label><input type="radio" name="aw" value="'+esc(x)+'"'+(j?'':' checked')+'> '+esc(x)+'</label>').join('')+'</div>'
+ +'<div class="al ah"><span>품목 (남은 수량)</span><span>뺄 수량</span><span>단가</span></div>'
+ +o.lines.map((l,j)=>'<div class="al"><span>'+esc(l.n)+' <span class="m">('+l.q+(l.bx>1?'박스':'개')+')</span></span><input inputmode="numeric" data-q="'+j+'" placeholder="0"><span style="text-align:right">'+num(l.p)+'</span><input inputmode="numeric" data-np="'+j+'" placeholder="바뀐 단가" style="display:none;grid-column:2/4"></div>').join('')
+ +'<input type="text" class="amemo" maxlength="100" placeholder="메모 (예: 해동 상태로 도착, 2박스 회수)" style="margin-top:8px">'
+ +'<div class="row2" style="margin-top:8px"><input type="text" class="awho" maxlength="20" placeholder="처리자" value="'+esc(w)+'"><input type="date" class="ad" value="'+esc(adjDef(o))+'" style="font-size:16px;padding:10px;border:1px solid #ccc;border-radius:10px"></div>'
+ +'<div class="m">날짜 = 정산 반영일 (이 날짜의 월 정산서·수수료에 들어갑니다)</div>'
+ +'<div class="kp"><label><input type="checkbox" class="aec"> 이카운트에 반품 전표 넣음</label></div><input type="text" class="aslip" maxlength="30" placeholder="이카운트 전표번호 (선택)" style="display:none">'
+ +'<div class="c" style="margin-top:8px"><div class="r"><span class="st">조정 금액</span><span class="amt neg atot">0원</span></div></div>'
+ +'<button class="btn go asend">조정 넣기</button>'}
+function adjRead(f,o){const why=f.querySelector('[name=aw]:checked').value,it=[];let t=0;
+ o.lines.forEach((l,j)=>{const q=parseInt((f.querySelector('[data-q="'+j+'"]').value||'').replace(/\D/g,''))||0,ni=f.querySelector('[data-np="'+j+'"]');ni.style.display=why==='단가조정'?'block':'none';
+  if(!q)return;const np=ni.value.replace(/[^\d]/g,'');it.push([l.id,l.p,q,why==='단가조정'?np:'']);t-=q*l.p;if(why==='단가조정'&&np!=='')t+=q*Number(np)});
+ f.querySelector('.atot').textContent=won(t);f.querySelector('.aslip').style.display=f.querySelector('.aec').checked?'block':'none';return {why,it,t}}
+$('al').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.c[data-i]'),o=AO[+card.dataset.i];$('e').textContent='';
+ if(b.dataset.ao!==undefined){const f=card.querySelector('.af');if(f.innerHTML){f.innerHTML='';b.style.display='';return}f.innerHTML=adjForm(o);b.style.display='none';adjRead(f,o);return}
+ if(b.classList.contains('asend')){const f=card.querySelector('.af'),r=adjRead(f,o),memo=f.querySelector('.amemo').value.trim(),who=f.querySelector('.awho').value.trim();
+  if(!r.it.length){$('e').textContent='뺄 수량을 넣어 주세요.';return}if(!who){$('e').textContent='처리자 이름을 적어 주세요.';return}if(r.why==='기타'&&!memo){$('e').textContent='기타 사유는 메모를 적어 주세요.';return}
+  if(r.why==='단가조정'&&r.it.some(x=>x[3]==='')){$('e').textContent='바뀐 단가를 적어 주세요.';return}
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=r.why+' · '+won(r.t)+' · 한 번 더 누르면 저장';return}
+  b.disabled=true;b.textContent='저장 중…';LS.set('gn_adj_who',who);
+  try{const x=await call('adminAdjust',{no:o.no,why:r.why,memo:memo,who:who,d:f.querySelector('.ad').value,ec:f.querySelector('.aec').checked,slip:f.querySelector('.aslip').value,items:r.it},true);AO[+card.dataset.i]=x.order;drawAdj();$('al').insertAdjacentHTML('afterbegin','<div class="pcs okk">✔ '+esc(x.adj)+' 조정을 저장했습니다</div>')}
+  catch(x){fail(x);b.classList.remove('sure');b.textContent='조정 넣기';b.disabled=false}return}
+ const ae=b.dataset.ae,ax=b.dataset.ax;if(!ae&&!ax)return;
+ if(!b.classList.contains('sure')){b.classList.add('sure');b.style.background='#d9480f';b.style.color='#fff';b.textContent=ae?'한 번 더 누르면 반영함':'한 번 더 누르면 지움';return}
+ let sl='';if(ae){sl=prompt('이카운트 반품 전표번호 (없으면 비워 두세요)','')||''}
+ b.disabled=true;try{AO[+card.dataset.i]=await call(ae?'adminAdjEcount':'adminAdjCancel',ae?{adj:ae,slip:sl}:{adj:ax},true);drawAdj()}catch(x){fail(x);b.disabled=false}});
+['input','change'].forEach(t=>$('al').addEventListener(t,e=>{const f=e.target.closest('.af');if(!f)return;const s=f.querySelector('.asend');if(s&&s.classList.contains('sure')){s.classList.remove('sure');s.textContent='조정 넣기'}adjRead(f,AO[+f.closest('.c').dataset.i])}));
+$('am').onchange=()=>{AQ=null;loadTab()};$('as').onchange=()=>{AQ=null;loadTab()};
+$('anob').onclick=()=>{const v=$('ano').value.trim();AQ=v||null;loadTab()};$('ano').onkeydown=e=>{if(e.key==='Enter')$('anob').click()};
 $('sm').onchange=()=>loadTab();$('ss').onchange=()=>loadTab();
 $('pd').onchange=()=>loadTab();$('fm').onchange=()=>loadTab();
 document.querySelectorAll('[name=nm]').forEach(r=>r.onchange=()=>$('stw').hidden=document.querySelector('[name=nm]:checked').value!=='pick');
