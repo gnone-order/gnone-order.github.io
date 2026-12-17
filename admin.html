@@ -118,7 +118,7 @@ textarea{min-height:110px}
       <input type="text" id="omemo" maxlength="100" placeholder="요청사항 (선택)" style="margin-top:8px">
       <div class="kp" style="margin-top:10px"><label><input type="radio" name="omd" value="wait" checked> 입금대기</label><label><input type="radio" name="omd" value="paid"> 입금확인 (이카운트 자동 전송)</label><label><input type="radio" name="omd" value="slip"> 이카운트 이미 입력</label></div>
       <input type="text" id="oslip" placeholder="이카운트 전표번호 (예: 12/16-5)" style="display:none">
-      <div class="c" style="margin-top:8px"><div class="r"><span class="st">합계</span><span class="amt" id="otot">0원</span></div></div>
+      <div class="c" style="margin-top:8px"><div class="r" id="oshr" style="display:none"><span>택배비</span><span id="oshv">0원</span></div><div class="m" id="oshm" style="color:#0a7a4f;margin:0 0 6px"></div><div class="r"><span class="st">합계 (택배비 포함)</span><span class="amt" id="otot">0원</span></div></div>
       <button class="btn go" id="osend">주문 넣기</button>
       <button class="pr" id="oback">← 입금 화면으로</button>
     </section>
@@ -208,7 +208,8 @@ function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class=
 $('io').addEventListener('click',async e=>{const b=e.target.closest('.tg[data-id]');if(!b)return;b.disabled=true;b.textContent='바꾸는 중…';try{drawItm(await call('adminSetItem',{id:b.dataset.id,v:b.dataset.v}))}catch(x){fail(x);loadItm()}});
 $('po').addEventListener('click',async e=>{const b=e.target.closest('[data-inv]');if(!b)return;const i=b.previousElementSibling;b.disabled=true;b.textContent='저장 중…';try{await call('adminSetInv',{nos:i.dataset.nos.split(','),inv:i.value.trim()});b.textContent='✔ 저장됨';toast2('송장번호를 저장했습니다 · 점주앱에 배송조회가 표시됩니다')}catch(x){fail(x);b.textContent='저장'}b.disabled=false});
 function toast2(m){$('t').textContent=m}
-let OC=null,OQ={},SB={};
+let OC=null,OQ={},SB={},OSHIP=null;
+const oShip=()=>{const sp=OSHIP||(INIT&&INIT.ship)||{fee:5000,free:200000};return{fee:Number(sp.fee)||0,free:Number(sp.free)||0}};
 const curCat=()=>{const b=SB[$('om').value];return b?OC.filter(p=>(p.b||'무모한초밥')===b):OC};
 const nz=s=>String(s).replace(/\s+/g,'').toLowerCase();
 const VA={'헤드온':'왕새우튀김','왕새우':'왕새우튀김','게살':'이게조아','이게':'이게조아','유부':'조미유부','오일':'오일','기름':'오일','장어':'장어','스시로봇':'오일','우삼겹':'우삼겹','솔방울':'솔방울한치','닭꼬치':'닭고기살꼬치','꼬치':'닭고기살꼬치','새우볼':'새우볼','게맛살':'게맛살튀김','계란':'냉장계란','메밀':'메밀면','우동':'우동면','노바시':'노바시새우','오징어':'오징어슬라이스','와사비':'타코와사비','갑오징어':'갑오징어'};
@@ -219,9 +220,9 @@ function pParse(text){const seen={};for(const p of curCat()){const a=p.n,b=a.rep
  const keys=Object.entries(seen).filter(([z,v])=>v.size===1).map(([z,v])=>[z,[...v][0]]).sort((x,y)=>y[0].length-x[0].length);
  const z=nz(text),used=new Array(z.length).fill(0),hits=[];for(const [k,id] of keys){let i=z.indexOf(k);while(i>=0){let f=true;for(let j=i;j<i+k.length;j++)if(used[j]){f=false;break}if(f){for(let j=i;j<i+k.length;j++)used[j]=1;hits.push({i,e:i+k.length,id})}i=z.indexOf(k,i+1)}}
  hits.sort((a,b)=>a.i-b.i);const out={};hits.forEach((h,n)=>{const q=pNum(z.slice(h.e,n+1<hits.length?hits[n+1].i:z.length));out[h.id]=(out[h.id]||0)+(q||1)});return out}
-function oTot(){let t=0;for(const p of curCat()){t+=(OQ[p.id]||0)*p.pr}$('otot').textContent=won(t);return t}
+function oTot(){let t=0;for(const p of curCat()){t+=(OQ[p.id]||0)*p.pr}const sp=oShip(),sf=sp.fee>0&&t>0&&t<sp.free?sp.fee:0;$('oshr').style.display=sf?'flex':'none';$('oshv').textContent=won(sf);$('oshm').textContent=sp.fee>0?(t<=0?won(sp.free)+' 이상 택배비 무료':(sf?won(sp.free-t)+' 더 담으면 택배비 무료':'택배비 무료')):'';$('otot').textContent=won(t+sf);return t+sf}
 function drawO(){$('ol').innerHTML=curCat().map(p=>'<div class="oq'+(OQ[p.id]?' on':'')+'"><div><div style="font-size:14.5px">'+esc(p.n)+(p.so?' <span class="wt">준비중</span>':'')+'</div><div class="m">'+num(p.pr)+'원</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+(OQ[p.id]||'')+'" placeholder="0"></div>').join('');oTot()}
-async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;SB=r.sb||{};$('om').onchange=()=>{OQ={};drawO()};$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')}
+async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;SB=r.sb||{};OSHIP=r.ship||null;$('om').onchange=()=>{OQ={};drawO()};$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')}
  if(!$('od').value){await init();$('od').value=INIT.days[0]}drawO()}
 $('pxo').onclick=()=>{TAB='ord';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));['pay','pick','fee','stm','itm','ntc','ord'].forEach(t=>$('s-'+t).hidden=t!=='ord');scrollTo(0,0);loadTab()};
 $('oback').onclick=()=>document.querySelector('[data-tab=pay]').click();
