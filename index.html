@@ -232,7 +232,7 @@ function openVoice(){
     else if(bySilence&&Object.keys(found).length)conf();
     bySilence=false};
   const conf=()=>{const ids=Object.keys(found),nm=id=>P[id].n.replace(/^초밥용\s*/,'').replace(/\(.*?\)/g,'').trim();
-    const t=ids.slice(0,3).map(id=>nm(id)+' '+found[id]+P[id].u).join(', ')+(ids.length>3?' 외 '+(ids.length-3)+'개 품목':'')+', 담을까요?';
+    const t=ids.slice(0,3).map(id=>nm(id)+' '+found[id]+P[id].u).join(', ')+(ids.length>3?' 외 '+(ids.length-3)+'개 품목':'')+', 장바구니에 담을까요?';
     mic.textContent='대답을 듣는 중… (네 / 아니요)';
     ask(t,()=>{let r2,got=false;try{r2=new SR();r2.lang='ko-KR';r2.interimResults=false;r2.continuous=false}catch(x){return}
       const to=setTimeout(()=>{try{r2.stop()}catch(x){}},7000);
@@ -253,7 +253,7 @@ function openVoice(){
     rec.start()};
   mic.onclick=()=>{if(want){stopAll();return}
     base=$('#vtx').value.trim();acc='';heard=false;autoGo=false;bySilence=false;want=true;
-    try{begin();mic.textContent='듣는 중… 다 말했으면 여기를 눌러 주세요';arm(12000);hard=setTimeout(stopAll,60000)}catch(x){want=false;toast('음성 인식을 시작하지 못했습니다')}};
+    try{begin();mic.textContent='듣는 중… 다 말하면 "담아줘"';arm(12000);hard=setTimeout(stopAll,60000)}catch(x){want=false;toast('음성 인식을 시작하지 못했습니다')}};
   mic.onclick();
 }
 let IMG=new Set();fetch('img/list.json?v='+Date.now()).then(r=>r.ok?r.json():[]).then(a=>{IMG=new Set(a);if(D)renderList()}).catch(()=>{});
