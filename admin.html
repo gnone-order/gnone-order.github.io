@@ -59,6 +59,19 @@ textarea{min-height:110px}
 .al{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #eef0f2;font-size:14px}.al input{font-size:16px;padding:7px;border:1px solid #ccc;border-radius:8px;width:100%;text-align:right}.al.pz{grid-template-columns:1fr 70px 70px 90px}.ah{color:#888;font-size:12px;border-bottom:0;padding-bottom:0}
 .ed{background:#eef4ff;color:#2a4a8a;border-radius:8px;padding:6px 8px;margin-top:7px;font-size:13px}.oq .oo{color:#2a4a8a;font-size:12.5px}.oq.ch{border-color:#2a6ad9;background:#f3f7ff}.ech{background:#f3f7ff;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px;color:#2a4a8a}
 .aj{background:#f7f8f9;border-radius:8px;padding:8px 10px;margin-top:7px;font-size:13.5px}.aj .r button{border:0;border-radius:8px;padding:6px 10px;font-size:13px;background:#eceef0}.neg{color:#c62828}
+.nbar{display:flex;gap:6px;align-items:center;margin:4px 0 8px}.nbar input{flex:1;font-size:15px;padding:9px 11px;border:1px solid #ccc;border-radius:10px}
+.nf{display:flex;gap:6px;margin:0 0 8px;align-items:center}.nf button{border:1px solid #ddd;background:#fff;border-radius:18px;padding:6px 13px;font-size:13.5px;color:#555}.nf button.on{background:#0a7a4f;border-color:#0a7a4f;color:#fff;font-weight:700}.nf .cnt{margin-left:auto;color:#888;font-size:12.5px}
+.bd{background:#fff;border:1px solid #e3e5e8;border-radius:12px;overflow:hidden}
+.bh,.br{display:grid;grid-template-columns:44px 1fr 92px;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid #eef0f2}
+.bh{background:#f7f8f9;color:#666;font-size:12.5px;font-weight:600;padding:7px 12px}.bh span:last-child,.br .bdt{text-align:right}
+.br{cursor:pointer}.br:hover{background:#fafbfc}.br.op{background:#f2faf6}
+.br .bno{color:#888;font-size:13px;text-align:center}.br .btt{min-width:0}.br .btl{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .bmt{color:#777;font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.br .bdt{color:#777;font-size:12.5px;line-height:1.35}
+.bg{display:inline-block;border-radius:6px;padding:1px 6px;font-size:11.5px;font-weight:700;margin-right:5px;vertical-align:1px}.bg.na{background:#e8f6ee;color:#0a7a4f}.bg.nd{background:#eef4ff;color:#2a4a8a}
+.rd0{color:#c62828}.rd1{color:#b26a00}.rd2{color:#0a7a4f}
+.bv{padding:12px 14px 14px;border-bottom:1px solid #e3e5e8;background:#fbfcfc}.bv .bvh{font-weight:700;font-size:16px}.bv .bvb{white-space:pre-wrap;font-size:14.5px;line-height:1.6;background:#fff;border:1px solid #eef0f2;border-radius:10px;padding:11px 12px;margin-top:9px}
+.bv .bvs{margin-top:10px;font-size:13px;color:#555}.bv .bvs b{color:#333}.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.chips span{background:#eceef0;border-radius:14px;padding:3px 9px;font-size:12.5px;color:#444}.chips.rdok span{background:#e8f6ee;color:#0a7a4f}.chips.rdno span{background:#fdecea;color:#c62828}
+.pg{display:flex;justify-content:center;gap:5px;margin:10px 0;flex-wrap:wrap}.pg button{min-width:36px;border:1px solid #ddd;background:#fff;border-radius:8px;padding:7px 9px;font-size:14px}.pg button.on{background:#0a7a4f;border-color:#0a7a4f;color:#fff;font-weight:700}.pg button:disabled{opacity:.4}
 @media print{
  @page{size:A4;margin:12mm}
  body{background:#fff;font-size:12px}
@@ -157,7 +170,10 @@ textarea{min-height:110px}
       <input type="text" id="nt" maxlength="60" placeholder="제목" style="margin-top:8px">
       <textarea id="nb" maxlength="1000" placeholder="내용" style="margin-top:8px"></textarea>
       <button class="btn go" id="ns">보내기</button>
-      <h2>보낸 공지·DM</h2><div id="nl"></div>
+      <h2>보낸 공지·DM</h2>
+      <div class="nbar"><input type="text" id="nq" placeholder="제목·내용·매장 이름으로 찾기"></div>
+      <div class="nf" id="nf"><button data-f="" class="on">전체</button><button data-f="all">공지</button><button data-f="dm">DM</button><span class="cnt" id="nc"></span></div>
+      <div id="nl"></div><div class="pg" id="npg"></div>
     </section>
   </main>
 </div>
@@ -220,7 +236,34 @@ async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중�
   +(r.items.length?'<h2>품목별</h2>'+tbl(['품명','수량','매출','수수료'],r.items.map(x=>[esc(x[0]),num(x[1]),num(x[2]),num(x[3])])):'')
   +'<h2>품목별 수수료율 (현재)</h2>'+tbl(['품명','납품단가','수수료율','개당'],r.rates.map(x=>[esc(x[0]),num(x[1]),(x[2]*100).toFixed(1)+'%',num(x[3])]))
   +'<div class="m noprint" style="margin-top:8px">수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
-function drawN(l){$('nl').innerHTML=l.length?l.map(n=>'<div class="c"><div class="r"><span class="st">'+esc(n.t)+'</span><span class="m">'+esc(n.at)+'</span></div><div class="m">'+(n.to==='전체'?'전체 공지':'DM → '+esc(n.to))+' · '+esc(n.rd)+'</div><div class="m" style="white-space:pre-wrap;color:#333">'+esc(n.b)+'</div></div>').join(''):'<div class="empty">보낸 공지가 없습니다.</div>'}
+let NL=[],NF='',NQ='',NP=1,NO=null;const NPP=15;
+function nTargets(n){return n.to==='전체'?((INIT&&INIT.stores)||[]):String(n.to).split(/[,;]/).map(x=>x.trim()).filter(String)}
+function nRead(n){const tg=nTargets(n);let rd=null;if(n.r&&typeof n.r==='object')rd=n.r;
+ if(rd){const ok=tg.filter(x=>rd[x]).map(x=>[x,rd[x]]),no=tg.filter(x=>!rd[x]);return{ok:ok,no:no,n:ok.length,t:tg.length}}
+ const m=String(n.rd||'').match(/^(\d+)\/(\d+)/),un=(String(n.rd||'').split('안 읽음:')[1]||'').split(',').map(x=>x.trim()).filter(String);
+ const a=m?+m[1]:0,t=m?+m[2]:tg.length;return{ok:/모두 읽음/.test(n.rd)?tg.map(x=>[x,'']):tg.filter(x=>un.indexOf(x)<0).map(x=>[x,'']),no:un,n:a,t:t}}
+function nTo(n){if(n.to==='전체')return '전체 매장';const tg=nTargets(n);return tg.length>1?STN(tg[0])+' 외 '+(tg.length-1)+'곳':STN(tg[0]||n.to)}
+function nKey(n){return String(n.id||n.no)}
+function drawN(l){if(l){NL=l.map((n,i)=>Object.assign({},n,{no:n.no||l.length-i}));NP=1}
+ const q=NQ.toLowerCase();const f=NL.filter(n=>(!NF||(NF==='dm')===(n.to!=='전체'))&&(!q||(n.t+'\n'+n.b+'\n'+(n.to==='전체'?'전체':n.to+'\n'+nTargets(n).map(STN).join(' '))).toLowerCase().indexOf(q)>=0));
+ const pages=Math.max(1,Math.ceil(f.length/NPP));if(NP>pages)NP=pages;const pl=f.slice((NP-1)*NPP,NP*NPP);
+ $('nc').textContent=(NQ||NF?f.length+'건 / ':'')+'총 '+NL.length+'건';
+ if(!NL.length){$('nl').innerHTML='<div class="empty">보낸 공지가 없습니다.</div>';$('npg').innerHTML='';return}
+ if(!f.length){$('nl').innerHTML='<div class="empty">찾는 공지가 없습니다.</div>';$('npg').innerHTML='';return}
+ $('nl').innerHTML='<div class="bd"><div class="bh"><span style="text-align:center">번호</span><span>제목 · 대상 · 읽음</span><span>보낸 날짜</span></div>'+pl.map(n=>{const r=nRead(n),k=nKey(n),op=NO===k,dm=n.to!=='전체';
+  const rc=r.t&&r.n>=r.t?'rd2':r.n?'rd1':'rd0',rt=r.t&&r.n>=r.t?'모두 읽음':'읽음 '+r.n+'/'+r.t;const dt=String(n.dt||n.at||'');const dd=n.dt?dt.slice(2,10).replace(/-/g,'.'):dt.split(' ')[0],tm=dt.split(' ')[1]||'';
+  return '<div class="br'+(op?' op':'')+'" data-k="'+esc(k)+'"><span class="bno">'+esc(n.no)+'</span><div class="btt"><div class="btl"><span class="bg '+(dm?'nd':'na')+'">'+(dm?'DM':'공지')+'</span>'+esc(n.t)+'</div><div class="bmt">'+esc(nTo(n))+' · <span class="'+rc+'">'+rt+'</span></div></div><span class="bdt">'+esc(dd)+'<br>'+esc(tm)+'</span></div>'
+   +(op?'<div class="bv"><div class="bvh">'+esc(n.t)+'</div><div class="m">'+(dm?'DM':'전체 공지')+' · 보낸 시각 '+esc(dt)+' · 번호 '+esc(n.no)+'</div><div class="bvb">'+esc(n.b)+'</div>'
+   +(dm?'<div class="bvs"><b>받는 매장</b> '+nTargets(n).length+'곳<div class="chips">'+nTargets(n).map(x=>'<span>'+esc(STN(x))+'</span>').join('')+'</div></div>':'')
+   +'<div class="bvs"><b>읽음</b> '+r.n+'/'+r.t+(r.ok.length?'<div class="chips rdok">'+r.ok.map(x=>'<span>'+esc(STN(x[0]))+(x[1]?' '+esc(x[1]):'')+'</span>').join('')+'</div>':'')+'</div>'
+   +(r.no.length?'<div class="bvs"><b>안 읽음</b> '+r.no.length+'곳<div class="chips rdno">'+r.no.map(x=>'<span>'+esc(STN(x))+'</span>').join('')+'</div></div>':'')+'</div>':'')}).join('')+'</div>';
+ if(pages<2){$('npg').innerHTML='';return}
+ let a=Math.max(1,NP-2),b=Math.min(pages,a+4);a=Math.max(1,b-4);let h='<button data-p="'+(NP-1)+'"'+(NP<2?' disabled':'')+'>‹</button>';for(let i=a;i<=b;i++)h+='<button data-p="'+i+'"'+(i===NP?' class="on"':'')+'>'+i+'</button>';
+ $('npg').innerHTML=h+'<button data-p="'+(NP+1)+'"'+(NP>=pages?' disabled':'')+'>›</button>'}
+$('nl').addEventListener('click',e=>{const r=e.target.closest('.br');if(!r)return;NO=NO===r.dataset.k?null:r.dataset.k;drawN()});
+$('npg').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b||b.disabled)return;NP=+b.dataset.p;NO=null;drawN();$('nq').scrollIntoView({block:'start'})});
+$('nf').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;NF=b.dataset.f;NP=1;NO=null;$('nf').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawN()});
+$('nq').addEventListener('input',()=>{NQ=$('nq').value.trim();NP=1;drawN()});
 async function loadN(){drawN(await call('adminNotices'))}
 async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else if(TAB==='ord')await loadOrd();else if(TAB==='adj')await loadAdj();else if(TAB==='edt')await loadEdt();else await loadN()}catch(x){fail(x)}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['pay','pick','fee','stm','itm','ntc','ord','adj','edt'].forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
