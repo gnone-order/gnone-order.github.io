@@ -56,6 +56,7 @@ h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .sheet h3{margin:0 0 12px;font-size:22px;line-height:1.15}
 .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:15px}
+.shipn{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--soft);color:var(--emd);font-size:14px;font-weight:800;line-height:1.4}.shipn.due{color:var(--ink)}.shipn.due b{color:var(--emd)}
 .row.big{font-size:19px;font-weight:900;border-top:2px solid var(--ink);margin-top:6px;padding-top:10px}
 .fld{margin:14px 0}.fld label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .warn{background:var(--pink);border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0}
@@ -120,6 +121,8 @@ const items=()=>Object.entries(cart).filter(([id,q])=>q>0&&P[id]&&!P[id].so).map
 const totals=it=>{let sup=0,vat=0;for(const i of it){const x=split(P[i.id],i.q*P[i.id].pr);sup+=x.sup;vat+=x.vat}return{sup,vat,all:sup+vat}};
 const shipFee=t=>{try{const sp=D&&D.ship;return sp&&sp.fee>0&&t.all>0&&t.all<sp.free?sp.fee:0}catch(e){return 0}};
 const shipMsg=t=>{try{const sp=D&&D.ship;if(!sp||!(sp.fee>0))return '';return t.all<sp.free?`${won(sp.free-t.all)} 더 담으면 택배비 무료`:'택배비 무료'}catch(e){return ''}};
+const shipRow=t=>{try{const sp=D&&D.ship;if(!sp||!(sp.fee>0)||!(t.all>0))return '';const f=shipFee(t);return f?`<div class="row"><span>택배비 (${won(sp.free)} 미만)</span><span>${won(f)}</span></div>`:`<div class="row"><span>택배비</span><span style="color:var(--emd);font-weight:800">무료</span></div>`}catch(e){return ''}};
+const shipNote=t=>{try{const sp=D&&D.ship;if(!sp||!(sp.fee>0)||!(t.all>0))return '';if(shipFee(t))return `<div class="shipn due">🚚 <b>${won(sp.free-t.all)}</b> 더 담으면 택배비 무료 · 지금은 택배비 ${won(sp.fee)} 포함</div>`;return `<div class="shipn">🚚 ${sp.free>0?won(sp.free)+' 이상 주문 · ':''}택배비 무료</div>`}catch(e){return ''}};
 const saveCart=()=>{LS.set('cart_'+A.s,cart);LS.set('fav_'+A.s,fav)};
 let tT;function toast(m,undo){const t=$('#toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='되돌리기';b.style.cssText='border:0;background:none;color:var(--em);font-weight:700;margin-left:10px';b.onclick=()=>{undo();t.style.display='none'};t.append(b)}t.style.display='block';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',3500)}
 const ov=$('#ov'),sh=$('#sh');const close=()=>ov.classList.remove('open');
@@ -177,7 +180,7 @@ function renderList(){
 function renderBar(){const it=items(),t=totals(it);let mn=0;try{mn=Number(D&&D.min)||0}catch(e){}const short=mn>0&&t.all<mn;const sf=shipFee(t),sm=shipMsg(t);$('#cnt').textContent=it.length?(short?`${won(mn-t.all)} 더 담으면 주문 가능`:(sm?`${it.length}개 품목 · ${sm}`:`${it.length}개 품목 · 부가세 포함`)):(mn>0?`최소 주문금액 ${won(mn)}`:(D&&D.ship&&D.ship.fee>0?`${won(D.ship.free)} 이상 택배비 무료`:'담은 품목 없음'));$('#tot').textContent=won(t.all+sf);$('#go').disabled=!it.length||short;$('#cv').textContent=it.length||'';$('#cartBtn').disabled=!it.length}
 function openCart(){const it=items();if(!it.length)return;const t=totals(it),mn=Number(D&&D.min)||0,short=mn>0&&t.all<mn;
   sh.innerHTML=`<h3 id="shT">🛒 장바구니 · ${it.length}개 품목</h3>${it.map(i=>{const p=P[i.id];return `<div class="ci" data-c="${esc(i.id)}"><div><div class="nm">${esc(p.n)}</div><div class="pr">${won(p.pr)} × ${i.q}${esc(p.u)} = <b>${won(i.q*p.pr)}</b></div></div><div class="cq"><button data-d="-1" aria-label="빼기">−</button><span>${i.q}</span><button data-d="1" aria-label="더하기">+</button></div><button class="cdel" data-d="0">삭제</button></div>`}).join('')}
-   ${shipFee(t)?`<div class="row" style="margin-top:8px"><span>택배비</span><span>${won(shipFee(t))}</span></div><div class="sub" style="color:var(--em)">${shipMsg(t)}</div>`:''}<div class="row big" style="margin-top:8px"><span>합계 (부가세 포함)</span><span>${won(t.all+shipFee(t))}</span></div>${short?`<div class="warn">${won(mn-t.all)} 더 담으면 주문할 수 있습니다 (최소 ${won(mn)})</div>`:''}
+   ${shipRow(t)?`<div style="margin-top:8px">${shipRow(t)}</div>`:''}<div class="row big" style="margin-top:8px"><span>합계 (부가세 포함)</span><span>${won(t.all+shipFee(t))}</span></div>${shipNote(t)}${short?`<div class="warn">${won(mn-t.all)} 더 담으면 주문할 수 있습니다 (최소 ${won(mn)})</div>`:''}
    <div class="acts"><button class="btn" id="cb">더 담기</button><button class="btn pri" id="cg" ${short?'disabled':''}>주문 확인</button></div>`;
   ov.classList.add('open');$('#cb').onclick=close;$('#cg').onclick=()=>{close();$('#go').click()};
   sh.querySelectorAll('.ci button').forEach(b=>b.onclick=()=>{const id=b.closest('.ci').dataset.c,d=+b.dataset.d;setQty(id,d?(cart[id]||0)+d:0);if(items().length)openCart();else{close();toast('장바구니를 비웠습니다')}})}
@@ -288,7 +291,7 @@ $('#go').onclick=()=>{
   sh.innerHTML=`<h3 id="shT">주문 확인 · ${esc(STN(A.s))}</h3>
    ${it.map(i=>{const p=P[i.id];return `<div class="row"><span>${esc(p.n)} × ${i.q}${esc(p.u)}</span><span>${won(i.q*p.pr)}</span></div>`}).join('')}
    <div class="row" style="border-top:1px solid var(--line);margin-top:6px"><span>공급가액</span><span>${won(t.sup)}</span></div>
-   <div class="row"><span>부가세</span><span>${won(t.vat)}</span></div>${sf?`<div class="row"><span>택배비 (${won(D.ship.free)} 미만)</span><span>${won(sf)}</span></div>`:''}<div class="row big"><span>합계</span><span>${won(t.all+sf)}</span></div>${sf?`<div class="sub" style="color:var(--em)">${shipMsg(t)}</div>`:''}
+   <div class="row"><span>부가세</span><span>${won(t.vat)}</span></div>${shipRow(t)}<div class="row big"><span>합계</span><span>${won(t.all+sf)}</span></div>${shipNote(t)}
    ${short?`<div class="warn">최소 주문금액은 ${won(D.min)}입니다.</div>`:''}
    <div class="fld"><label for="dd">도착 희망일</label><select id="dd">${D.dd.days.map(d=>`<option value="${d}">${label(d)}</option>`).join('')}</select></div>
    <div class="fld"><label for="memo">요청사항 (선택)</label><textarea id="memo" rows="2" maxlength="100" placeholder="예: 오전 10시 전 도착, 뒷문 납품"></textarea></div>
