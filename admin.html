@@ -242,13 +242,21 @@ async function loadPick(){$('po').innerHTML='<div class="empty">불러오는 중
  $('po').innerHTML='<h1 class="ponly">'+esc(r.d)+' 도착분 출고 합계</h1><div class="c"><div class="big">'+r.n+'건</div><div class="m">'+esc(r.d)+' 도착분 · 입금확인된 주문만'+(r.wait?' · <span class="wt">입금대기 '+r.wait+'건 제외</span>':'')+'</div></div>'
   +'<h2>품목별 합계</h2>'+tbl(['품명','수량(팩)'],r.sum.map(x=>[esc(x[0]),num(x[1])]))
   +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(STN(s.store))+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+'<div class="inv noprint"><input inputmode="numeric" placeholder="송장번호" value="'+esc(s.inv||'')+'" data-nos="'+esc((s.nos||[]).join(','))+'"><button data-inv>'+(s.inv?'수정':'저장')+'</button></div>'+(s.inv?'<div class="m ponly">송장 '+esc(s.inv)+'</div>':'')+'</div>').join('')}
-async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminFee',{m:$('fm').value});
- const sn=r.stores.reduce((a,x)=>a+x[1],0);
- $('fo').innerHTML='<h1 class="ponly">'+esc(r.m)+' 주안 본사 수수료 정산</h1><div class="c row2"><div><div class="m">매출(부가세 포함)</div><div class="big">'+won(r.a)+'</div></div><div><div class="m">주안 본사 수수료</div><div class="big">'+won(r.f)+'</div></div></div>'
-  +'<h2>매장별</h2>'+(r.stores.length?tbl(['매장','건수','매출','수수료'],r.stores.map(x=>[esc(x[0]),x[1],num(x[2]),num(x[3])]),['합계',sn,num(r.a),num(r.f)]):'<div class="empty">이 달 입금확인된 주문이 없습니다.</div>')
-  +(r.items.length?'<h2>품목별</h2>'+tbl(['품명','수량','매출','수수료'],r.items.map(x=>[esc(x[0]),num(x[1]),num(x[2]),num(x[3])])):'')
+async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중…</div>';const m=$('fm').value;
+ const [r,st]=await Promise.all([call('adminFee',{m:m}),call('adminStmt',{m:m,s:''}).catch(()=>null)]);
+ const SH=s=>String(s).replace(/무모한\s*초밥/,'').replace(/[()]/g,'').trim()||String(s);
+ const bs={};r.stores.forEach(x=>bs[x[0]]={n:x[1],g:x[2],f:x[3],sh:0});
+ let tot=r.a,ship=0,shn=0;
+ if(st){tot=0;const t={};st.stores.forEach(s=>{const k=SH(s.store);t[k]=(t[k]||0)+s.tot;tot+=s.tot;shn+=s.orders.filter(o=>o.items.some(i=>/^택배비 /.test(i))).length});
+  Object.keys(t).forEach(k=>{const o=bs[k]||(bs[k]={n:0,g:0,f:0,sh:0});o.sh=t[k]-o.g});ship=tot-r.a}
+ const ks=Object.keys(bs).sort(),sn=ks.reduce((a,k)=>a+bs[k].n,0);
+ const cell=o=>num(o.g+o.sh)+(o.sh?'<span class="s">택배비 '+num(o.sh)+'</span>':'');
+ $('fo').innerHTML='<h1 class="ponly">'+esc(r.m)+' 주안 본사 수수료 정산</h1><div class="c row2"><div><div class="m">매출 합계(부가세 포함)</div><div class="big">'+won(tot)+'</div><div class="m">상품 '+won(r.a)+(st?' + 택배비 '+won(ship):'')+'</div></div><div><div class="m">주안 본사 수수료</div><div class="big">'+won(r.f)+'</div><div class="m">상품 매출에만 붙음</div></div></div>'
+  +(st?'':'<div class="m wt">택배비를 불러오지 못해 상품 매출만 보입니다. 새로고침해 주세요.</div>')
+  +'<h2>매장별</h2>'+(ks.length?tbl(['매장','건수','매출','수수료'],ks.map(k=>[esc(k),bs[k].n,cell(bs[k]),num(bs[k].f)]),['합계',sn,cell({g:r.a,sh:ship}),num(r.f)]):'<div class="empty">이 달 입금확인된 주문이 없습니다.</div>')
+  +(r.items.length?'<h2>품목별</h2>'+tbl(['품명','수량','매출','수수료'],r.items.map(x=>[esc(x[0]),num(x[1]),num(x[2]),num(x[3])]).concat(ship?[['택배비',shn+'건',num(ship),'0']]:[]),['합계','',num(tot),num(r.f)]):'')
   +'<h2>품목별 수수료율 (현재)</h2>'+tbl(['품명','납품단가','수수료율','개당'],r.rates.map(x=>[esc(x[0]),num(x[1]),(x[2]*100).toFixed(1)+'%',num(x[3])]))
-  +'<div class="m noprint" style="margin-top:8px">수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
+  +'<div class="m noprint" style="margin-top:8px">매출 합계는 택배비까지 넣은 금액이라 이카운트로 넘어간 금액과 같습니다. 수수료는 상품 매출에만 붙고 택배비에는 붙지 않습니다. 반품·조정이 있으면 그만큼 빠진 금액이니, 이카운트에도 반품을 입력해야 맞습니다.<br>수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
 let NL=[],NF='',NQ='',NP=1,NO=null;const NPP=15;
 function nTargets(n){return n.to==='전체'?((INIT&&INIT.stores)||[]):String(n.to).split(/[,;]/).map(x=>x.trim()).filter(String)}
 function nRead(n){const tg=nTargets(n);let rd=null;if(n.r&&typeof n.r==='object')rd=n.r;
