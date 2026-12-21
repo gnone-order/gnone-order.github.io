@@ -215,7 +215,7 @@ function draw(r){
    if(o.slip)return '<div class="m ok">✔ 이카운트 전송 완료 ('+esc(o.slip)+')</div>';
    return '<div class="m wt">⏳ 이카운트 전송 대기 (5분 안)</div><button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>'})).join(''):'<div class="empty">없음</div>';
  $('t').textContent=r.now+' 기준 · 1분마다 자동 새로 고침';
- if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs');e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ 사무실 PC 자동전송 기록이 없습니다':(m<30?'✔ 사무실 PC 자동전송 정상 ('+(m<1?'방금':m+'분 전')+' 동작)':'⚠ 사무실 PC 자동전송이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · 대리님 PC를 확인해 주세요');if(m>=30){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}
+ if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs');e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ 사무실 PC 자동전송 기록이 없습니다':(m<30?'✔ 사무실 PC 자동전송 정상 ('+(m<1?'방금':m+'분 전')+' 동작)':'⚠ 사무실 PC 자동전송이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · 대리님 PC를 확인해 주세요');if(m>=30){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(r.hol){e.className='pcs noprint off';e.textContent='🌙 휴무일 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}else if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}
 }
 function fail(x){
  const m=x.message||String(x);

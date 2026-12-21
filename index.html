@@ -165,7 +165,7 @@ function renderRep(){const r=D.rep;if(!r||!r.cnt){$('#rep').innerHTML='';return}
 function renderTop(){
   const dd=D.dd;$('#cutT').textContent='오후 '+(dd.cut>12?dd.cut-12:dd.cut)+'시';$('#earliest').textContent=label(dd.days[0]);
   const n=new Date(),m=dd.cut*60-(n.getHours()*60+n.getMinutes()),wd=n.getDay();
-  $('#left').textContent=(dd.shipToday&&m>0)?`마감까지 ${Math.floor(m/60)}시간 ${m%60}분`:(wd===0||wd===6?'주말 주문은 다음 평일 발송':(!dd.shipToday?'오늘은 휴무 · 다음 발송일로 접수':'오늘 마감 지남 · 다음 발송일로 접수'));
+  $('#left').textContent=(dd.shipToday&&m>0)?`마감까지 ${Math.floor(m/60)}시간 ${m%60}분`:(wd===0||wd===6?'주말 주문은 다음 평일 발송':(!dd.shipToday?(dd.hol===false?'오늘은 택배 발송 없음 · 다음 발송일로 접수':'오늘은 휴무 · 다음 발송일로 접수'):'오늘 마감 지남 · 다음 발송일로 접수'));
 }
 function renderNB(){const ns=D.notices,un=ns.filter(n=>!n.read),b=$('#nb');if(!ns.length){b.style.display='none';return}
   b.style.display='';b.classList.toggle('new',!!un.length);b.innerHTML='<span class="nt"></span><span class="nx"></span><span class="sub">보기 ›</span>';
