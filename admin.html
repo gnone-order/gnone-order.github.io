@@ -176,11 +176,12 @@ textarea{min-height:110px}
       <button class="pr noprint" id="dback">← 입금 화면으로</button>
     </section>
     <section id="s-ret" hidden>
-      <div class="nf noprint" id="rv" style="margin-top:10px"><button data-r="mon" class="on">월말 정산</button><button data-r="prc">거래처별 단가</button></div>
+      <div class="nf noprint" id="rv" style="margin-top:10px"><button data-r="mon" class="on">월말 정산</button><button data-r="egg">냉장계란</button><button data-r="prc">거래처별 단가</button></div>
       <div id="r-mon">
         <h2 class="noprint">정산 월 (주문일 기준)</h2><select id="rm" class="noprint"></select><button class="pr" data-print>🖨 인쇄</button>
         <div id="rmo"></div>
       </div>
+      <div id="r-egg" hidden><button class="pr" data-print>🖨 인쇄</button><div id="weo"></div></div>
       <div id="r-prc" hidden>
         <h2>거래처</h2><select id="rs"></select><div id="rsi" class="m"></div>
         <div id="rpb" hidden>
@@ -236,6 +237,7 @@ function draw(r){
    if(o.slip)return '<div class="m ok">'+rt+'✔ 이카운트 전송 완료 ('+esc(o.slip)+')</div>';
    const tst=/본사테스트/.test(String(o.store).replace(/\s/g,''));
    if(tst)return '<div class="m">'+rt+'시험 주문 · 이카운트로 보내지 않음</div>'+(o.rt?'':'<button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>');
+   if(o.wk){const D=o.d.split('-').map(Number),w=D[1]+'월 '+D[2]+'일('+'일월화수목금토'[new Date(D[0],D[1]-1,D[2]).getDay()]+')';return r.srv<o.rel?'<div class="m">'+rt+'📅 '+w+' 아침 6시에 도착일 날짜 전표로 이카운트 전송</div>':(r.srv-o.rel>3*36e5?'<div class="m er">'+rt+'⚠ 아직 이카운트로 안 넘어갔습니다 · 사무실 PC가 켜져 있는지 확인해 주세요</div>':'<div class="m wt">'+rt+'⏳ 이카운트 전송 대기 · 사무실 PC가 켜지면 '+w+' 전표로 전송</div>')}
    if(o.rt)return '<div class="m wt">'+rt+(waited(o.at,r.srv)?'⏳ 취소 시간 지남 · 이카운트 전송 대기 (5분 안)':'⏳ 거래처 취소 시간 5분이 지나면 이카운트로 전송')+'</div>';
    return '<div class="m wt">⏳ 이카운트 전송 대기 (5분 안)</div><button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>'})).join(''):'<div class="empty">없음</div>';
  $('t').textContent=r.now+' 기준 · 1분마다 자동 새로 고침';
@@ -254,8 +256,10 @@ $('pw').onkeydown=e=>{if(e.key==='Enter')$('lg').click()};
 let TAB='pay',INIT=null;
 const tbl=(h,rows,sum)=>'<table class="tb"><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+(sum?'<tr class="sum">'+sum.map(c=>'<td>'+c+'</td>').join('')+'</tr>':'')+'</table>';
 const num=n=>Number(n).toLocaleString();
+/* 출고 도착일 목록. 처음에는 가맹점의 다음 도착일을 고르고, 오늘 도착할 소매 주문은 위에 따로 알림 */
+function setPd(L,v){const c=v||$('pd').value;$('pd').innerHTML=(L.includes(c)?L:L.concat(c).sort()).map(d=>'<option>'+d+'</option>').join('');$('pd').value=c}
 async function init(){if(INIT)return INIT;INIT=await call('adminInit');
- $('pd').innerHTML=INIT.days.map(d=>'<option>'+d+'</option>').join('');
+ if(!INIT.od)INIT.od=INIT.days[0];setPd(INIT.days,INIT.od);
  const ms=[];const p=INIT.month.split('-').map(Number);for(let i=0;i<6;i++){const y=p[0]-(p[1]-i<=0?1:0),m=((p[1]-1-i)%12+12)%12+1;ms.push(y+'-'+String(m).padStart(2,'0'))}
  $('fm').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');$('rm').innerHTML=$('fm').innerHTML;$('sm').innerHTML=$('fm').innerHTML;
  $('ss').innerHTML='<option value="">전체 매장</option>'+INIT.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('');
@@ -263,8 +267,9 @@ async function init(){if(INIT)return INIT;INIT=await call('adminInit');
  call('adminRStores').then(l=>{l=l.filter(s=>s.on);if(!l.length||$('stl').querySelector('[data-brand="소매처"]'))return;$('stl').insertAdjacentHTML('beforeend','<label style="flex-basis:100%;font-weight:800"><input type="checkbox" data-brand="소매처"> 소매처 전체 (전체 매장 공지에는 안 들어감)</label>'+l.map(s=>'<label><input type="checkbox" value="'+esc(s.n)+'" data-b="소매처"> '+esc(s.n)+'</label>').join(''))}).catch(()=>{});
  return INIT}
 async function loadPick(){$('po').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminPick',{d:$('pd').value});
- if(!r.n){$('po').innerHTML='<div class="empty">'+esc(r.d)+' 도착 출고할 주문이 없습니다.'+(r.wait?' (입금대기 '+r.wait+'건)':'')+'</div>';return}
- $('po').innerHTML='<h1 class="ponly">'+esc(r.d)+' 도착분 출고 합계</h1><div class="c"><div class="big">'+r.n+'건</div><div class="m">'+esc(r.d)+' 도착분 · 입금확인·소매 외상 주문'+(r.wait?' · <span class="wt">입금대기 '+r.wait+'건 제외</span>':'')+'</div></div>'
+ if(r.days)setPd(r.days);const tb=r.tn&&r.tn.d!==r.d?'<div class="pcs bad noprint">오늘 도착할 소매 주문이 '+r.tn.n+'건 있습니다'+(r.tn.nw?' (오늘 들어온 주문 '+r.tn.nw+'건)':'')+(r.tn.am?'<br>오전 '+r.tn.am+'시까지 더 들어올 수 있습니다':'')+'<button class="btn un" data-td="'+esc(r.tn.d)+'">오늘 도착분 보기</button></div>':(r.tn&&r.tn.am?'<div class="pcs off noprint">오늘 도착할 소매 주문은 오전 '+r.tn.am+'시까지 더 들어올 수 있습니다. '+r.tn.am+'시 5분이 지나면 새로고침해 주세요.</div>':'');
+ if(!r.n){$('po').innerHTML=tb+'<div class="empty">'+esc(r.d)+' 도착 출고할 주문이 없습니다.'+(r.wait?' (입금대기 '+r.wait+'건)':'')+'</div>';return}
+ $('po').innerHTML=tb+'<h1 class="ponly">'+esc(r.d)+' 도착분 출고 합계</h1><div class="c"><div class="big">'+r.n+'건</div><div class="m">'+esc(r.d)+' 도착분 · 입금확인·소매 외상 주문'+(r.wait?' · <span class="wt">입금대기 '+r.wait+'건 제외</span>':'')+'</div></div>'
   +'<h2>품목별 합계</h2>'+tbl(['품명','수량(팩)'],r.sum.map(x=>[esc(x[0]),num(x[1])]))
   +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(STN(s.store))+(s.rt!==undefined?' <span class="tag">소매 '+(/직/.test(s.rt)?'직배송':'택배')+'</span>':'')+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+(/직/.test(s.rt||'')?'':'<div class="inv noprint"><input inputmode="numeric" placeholder="송장번호" value="'+esc(s.inv||'')+'" data-nos="'+esc((s.nos||[]).join(','))+'"><button data-inv>'+(s.inv?'수정':'저장')+'</button></div>')+(s.inv?'<div class="m ponly">송장 '+esc(s.inv)+'</div>':'')+'</div>').join('')}
 async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중…</div>';const m=$('fm').value;
@@ -341,7 +346,7 @@ const shipCalc=(sp,t)=>{const b=sp.fee>0&&t>0&&t<sp.free?sp.fee:0,j=t>0?(Number(
 function oTot(){let t=0;for(const p of curCat()){t+=(OQ[p.id]||0)*p.pr}const sp=oShip(),sc=shipCalc(sp,t),sf=sc.f;$('oshr').style.display=sf?'flex':'none';$('oshv').textContent=won(sf);$('oshm').textContent=sc.m;$('otot').textContent=won(t+sf);return t+sf}
 function drawO(){$('ol').innerHTML=curCat().map(p=>'<div class="oq'+(OQ[p.id]?' on':'')+'"><div><div style="font-size:14.5px">'+esc(p.n)+(p.so?' <span class="wt">준비중</span>':'')+'</div><div class="m">'+num(p.pr)+'원</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+(OQ[p.id]||'')+'" placeholder="0"></div>').join('');oTot()}
 async function loadOrd(){if(!OC){const r=await call('adminCatalog');OC=r.catalog;SB=r.sb||{};OSHIP=r.ship||null;SJ=r.sj||{};$('om').onchange=()=>{OQ={};drawO()};$('om').innerHTML='<option value="">매장 선택</option>'+r.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')}
- if(!$('od').value){await init();$('od').value=INIT.days[0]}drawO()}
+ if(!$('od').value){await init();$('od').value=INIT.od}drawO()}
 $('pxo').onclick=()=>{TAB='ord';document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));SECS.forEach(t=>$('s-'+t).hidden=t!=='ord');scrollTo(0,0);loadTab()};
 $('oback').onclick=()=>document.querySelector('[data-tab=pay]').click();
 $('ofill').onclick=()=>{const r=pParse($('ot').value);const n=Object.keys(r).length;if(!n){$('e').textContent='알아들은 품목이 없습니다. 품목 이름을 확인해 주세요.';return}$('e').textContent='';Object.assign(OQ,r);drawO()};
@@ -426,7 +431,7 @@ $('esend').onclick=async()=>{const b=$('esend'),c=eCalc(),who=$('ewho').value.tr
   const m=$('okm');m.hidden=false;m.textContent='✔ '+r.no+' 주문을 고쳤습니다 · 합계 '+won(r.tot)+' (점주앱 주문내역·입금 금액에도 바로 반영)';clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,10000)}
  catch(x){fail(x);b.classList.remove('sure');b.textContent='수정 저장';b.disabled=false}};
 $('sm').onchange=()=>loadTab();$('ss').onchange=()=>loadTab();
-$('pd').onchange=()=>loadTab();$('fm').onchange=()=>loadTab();
+$('pd').onchange=()=>loadTab();$('po').addEventListener('click',e=>{const b=e.target.closest('button[data-td]');if(b){$('pd').value=b.dataset.td;loadTab()}});$('fm').onchange=()=>loadTab();
 document.querySelectorAll('[name=nm]').forEach(r=>r.onchange=()=>$('stw').hidden=document.querySelector('[name=nm]:checked').value!=='pick');
 $('ns').onclick=async()=>{const pick=document.querySelector('[name=nm]:checked').value==='pick';const to=pick?[...$('stl').querySelectorAll('input:checked')].map(x=>x.value):[];
  const t=$('nt').value.trim(),bd=$('nb').value.trim();$('e').textContent='';
@@ -466,21 +471,50 @@ const rTag=(x,c)=>'<span class="tag'+(c?' '+c:'')+'">'+x+'</span>';
 $('rv').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||b.dataset.r===RV)return;if(!rLeave())return;RV=b.dataset.r;loadTab()});
 const rDirty=()=>Object.keys(RE).length;
 function rLeave(){if(!rDirty()||confirm('저장하지 않은 단가가 있습니다. 버리고 나갈까요?')){RE={};return true}return false}
-async function loadRet(){$('rv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.r===RV));$('r-mon').hidden=RV!=='mon';$('r-prc').hidden=RV!=='prc';
+async function loadRet(){$('rv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.r===RV));$('r-mon').hidden=RV!=='mon';$('r-prc').hidden=RV!=='prc';$('r-egg').hidden=RV!=='egg';
  if(RV==='mon'){$('rmo').innerHTML='<div class="empty">불러오는 중…</div>';drawRM(await call('adminRMonth',{m:$('rm').value}));return}
+ if(RV==='egg'){$('weo').innerHTML='<div class="empty">불러오는 중…</div>';WE=await call('adminRWeek');WB='';drawWE();return}
  const cur=$('rs').value;RS=await call('adminRStores');$('rs').innerHTML='<option value="">거래처 선택</option>'+RS.map(s=>'<option value="'+esc(s.c)+'">'+esc(s.n)+(s.on?'':' (주문 안 받음)')+'</option>').join('');$('rs').value=RS.some(s=>s.c===cur)?cur:'';await loadRP()}
 function drawRM(r){RM=r;const L=r.stores,ym=r.m.split('-'),left=L.filter(s=>!s.paid&&s.tot>0);
  if(!L.length){$('rmo').innerHTML='<div class="empty">'+esc(r.m)+' 소매처 주문이 없습니다.</div>';return}
  $('rmo').innerHTML='<h1 class="ponly">'+ym[0]+'년 '+Number(ym[1])+'월 소매처 월 합계</h1><div class="c row2"><div><div class="m">월 합계(부가세 포함)</div><div class="big">'+won(r.tot)+'</div></div><div><div class="m">아직 입금 안 된 금액</div><div class="big'+(left.length?' neg':'')+'">'+won(left.reduce((a,s)=>a+s.tot,0))+'</div><div class="m">'+left.length+'곳</div></div></div>'
  +L.map((s,i)=>'<div class="c" data-i="'+i+'"><div class="r"><span class="st">'+esc(s.n)+'</span><span class="amt">'+won(s.tot)+'</span></div><div class="m">주문 '+s.cnt+'건 · 공급가액 '+won(s.sup)+' · 부가세 '+won(s.vat)+(s.adj?'<br>반품·조정 <span class="neg">'+won(s.adj)+'</span> 포함 · 이카운트에도 반품을 입력해야 금액이 맞습니다':'')+'</div>'
   +(s.un?'<div class="m wt">⏳ 이카운트로 아직 안 넘어간 주문 '+s.un+'건</div>':'')
+  +(s.hd?'<div class="m">📅 도착일 아침에 이카운트로 넘어갈 냉장계란 주문 '+s.hd+'건</div>':'')
   +(s.paid?'<div class="pcs okk">✔ '+esc(s.paid)+' 입금 완료 · '+won(s.pa)+'</div>'+(s.pa!==s.tot?'<div class="pcs bad">입금 완료로 표시한 뒤 합계가 '+won(s.tot-s.pa)+' 바뀌었습니다</div>':''):'')
-  +'<details class="noprint" style="margin-top:8px"><summary class="m">주문 보기</summary>'+tbl(['주문일','주문번호 · 품목','합계'],s.orders.map(o=>[esc(o.at),esc(o.no)+(o.un?' <span class="wt">미전송</span>':'')+'<span class="s">'+esc(o.items.join(', '))+' · 도착 '+esc(o.d.slice(5))+'</span>',num(o.tot)]))+'</details>'
+  +'<details class="noprint" style="margin-top:8px"><summary class="m">주문 보기</summary>'+tbl(['전표일','주문번호 · 품목','합계'],s.orders.map(o=>[esc(o.at),esc(o.no)+(o.un?' <span class="wt">미전송</span>':o.hd?' <span class="wt">도착일에 전송</span>':'')+'<span class="s">'+esc(o.items.join(', '))+' · 도착 '+esc(o.d.slice(5))+'</span>',num(o.tot)]))+'</details>'
   +'<button class="btn noprint '+(s.paid?'un':'go')+'" data-rp="'+i+'">'+(s.paid?'입금 완료 되돌리기':'입금 완료')+'</button></div>').join('')
- +'<div class="m noprint">주문일 기준이라 이카운트 전표일과 같은 달로 묶입니다. 월말에 주문해 다음 달에 도착한 것도 주문한 달에 들어갑니다. 반품·조정은 정산 반영일 기준입니다.</div>'}
+ +'<div class="m noprint">이카운트 전표일 기준입니다. 전표일은 주문한 날이고, 냉장계란만 도착한 날입니다. 월말에 주문해 다음 달에 도착한 것은 주문한 달에, 냉장계란은 도착한 달에 들어갑니다. 반품·조정은 정산 반영일 기준입니다.</div>'}
 $('rmo').addEventListener('click',async e=>{const b=e.target.closest('button[data-rp]');if(!b)return;const s=RM.stores[+b.dataset.rp],on=!s.paid;$('e').textContent='';
  if(!b.classList.contains('sure')){$('rmo').querySelectorAll('.sure').forEach(x=>{x.classList.remove('sure');x.textContent=RM.stores[+x.dataset.rp].paid?'입금 완료 되돌리기':'입금 완료'});b.classList.add('sure');b.textContent=(on?won(s.tot)+' 입금 완료':'입금 완료 되돌리기')+' · 한 번 더 누르면 저장';return}
  b.disabled=true;b.textContent='저장 중…';try{drawRM(await call('adminRPaid',{c:s.c,m:RM.m,on:on,tot:s.tot},true))}catch(x){fail(x);b.classList.remove('sure');b.disabled=false;b.textContent=on?'입금 완료':'입금 완료 되돌리기'}});
+/* 냉장계란 취합: 화요일 마감분을 모아 제조업체에 넣을 수량과 거래처별 수량 */
+let WE=null,WB='';
+const wD=s=>{const [a,b,c]=s.slice(0,10).split('-').map(Number);return b+'월 '+c+'일('+'일월화수목금토'[new Date(a,b-1,c).getDay()]+')'},wT=s=>{const [h,m]=s.slice(11).split(':').map(Number);return(h<12?'오전 ':'오후 ')+(h%12||12)+'시'+(m?' '+m+'분':'')};
+const wBx=(o,q)=>o.bq>1&&q?Math.floor(q/o.bq)+'박스'+(q%o.bq?' + '+q%o.bq+o.u:''):'';
+/* 이카운트 전송 상태 */
+const weSl=w=>'<div class="m">이카운트: '+(w.ew&&WE.now<w.rel?wD(w.rel)+' '+wT(w.rel)+'에 도착일 날짜 전표로 '+w.ew+'건 전송 예정':'전송 '+w.es+'건'+(w.ew?' · <span class="wt">대기 '+w.ew+'건 (사무실 PC가 켜지면 전송)</span>':''))+(w.ee?' · <span class="er">오류 '+w.ee+'건 ('+esc(w.by.filter(x=>x.er).map(x=>x.n).join(', '))+')</span>':'')+'</div>';
+function drawWE(msg){const o=WE.items[0],day=WE.now.slice(0,10);if(!o){$('weo').innerHTML='<div class="empty">매주 모아 배송하는 품목이 없습니다.</div>';return}
+ if(o.bad){$('weo').innerHTML='<div class="pcs bad">품목 탭의 주간배송 칸이 잘못 적혀 있어 '+esc(o.n)+' 주문을 막아 두었습니다. 예: 화10&gt;금</div>';return}
+ const up=o.weeks.filter(w=>w.b>=day||(!w.off&&!w.ask&&w.d>=day)),first=up.find(w=>w.st==='done'||w.st==='settle')||up.find(w=>w.st==='open')||up[0];if(!WB||!o.weeks.some(w=>w.b===WB))WB=first.b;
+ const w=o.weeks.find(x=>x.b===WB),i0=o.weeks.indexOf(first),show=o.weeks.filter((x,i)=>(i>=i0-2&&i<=i0+2)||x.b===WB),asks=o.weeks.filter(x=>x.ask&&x.b>=day);
+ const ST={open:['off','마감 전 · '+wD(w.cut)+' '+wT(w.cut)+'에 마감합니다. 지금까지 들어온 수량이고 더 늘거나 줄 수 있습니다.'],settle:['bad','마감됨 · '+wT(w.fix)+'에 수량이 확정됩니다. 마감 직전 주문은 5분 동안 취소할 수 있으니, 그 뒤 새로고침해서 발주해 주세요.'],done:['okk','✔ 수량 확정 · 이 수량으로 제조업체에 발주하시면 됩니다.'],off:['off','쉬는 주로 정해 두었습니다. 이 주에는 배송하지 않고 주문은 다음 주로 들어갑니다.'],ask:['bad',esc(w.ask)+' · 도착일과 마감을 정해야 이 주 주문을 받습니다. 정하기 전에는 앱에 준비중으로 보입니다.']}[w.st];
+ $('weo').innerHTML=asks.map(x=>'<div class="pcs bad noprint">⚠ '+wD(x.b)+' 주는 날짜를 정해야 합니다 ('+esc(x.ask)+')<button class="btn un" data-wb="'+x.b+'">날짜 정하기</button></div>').join('')
+ +(o.odd.length?'<div class="pcs bad">취합에 안 들어간 주문이 있습니다 (도착일이 기준과 다름)<br>'+o.odd.map(x=>esc(x.n)+' '+x.q+esc(o.u)+' · '+wD(x.d)+' 도착 · '+esc(x.no)).join('<br>')+'</div>':'')
+ +'<div class="nf noprint" style="margin-top:10px;flex-wrap:wrap">'+show.map(x=>'<button data-wb="'+x.b+'"'+(x.b===WB?' class="on"':'')+'>'+Number(x.d.slice(5,7))+'/'+Number(x.d.slice(8))+(x.st==='off'?' 쉼':x.st==='ask'?' 미정':'')+'</button>').join('')+'</div>'
+ +'<h1 class="ponly">'+esc(o.n)+' 취합 · '+wD(w.d)+' 도착분</h1>'
+ +'<div class="c"><div class="st">'+esc(o.n)+' · '+(w.st==='ask'||w.st==='off'?wD(w.b)+' 주':wD(w.d)+' 도착분')+(w.mv&&w.st!=='off'?' <span class="tag sl">원래 '+wD(w.b)+'</span>':'')+'</div>'
+ +(w.st==='ask'||w.st==='off'?'':'<div class="big">'+num(w.tot)+esc(o.u)+(wBx(o,w.tot)?' = '+wBx(o,w.tot):'')+'</div><div class="m">'+w.by.length+'곳 · '+esc(o.s)+(o.bq>1?' · 1박스 '+o.bq+esc(o.u):'')+' · 마감 '+wD(w.cut)+' '+wT(w.cut)+'</div>')
+ +'<div class="pcs '+ST[0]+'">'+ST[1]+'</div>'+(w.by.length?weSl(w):'')+'</div>'
+ +(w.by.length?'<h2>거래처별</h2>'+tbl(['거래처','수량','박스 환산'],w.by.map(x=>[esc(x.n),num(x.q)+esc(o.u),wBx(o,x.q)||'-']),['합계',num(w.tot)+esc(o.u),wBx(o,w.tot)||'-']):(w.st==='ask'||w.st==='off'?'':'<div class="empty">아직 들어온 주문이 없습니다.</div>'))
+ +'<div class="m">취소된 주문과 시험용 거래처는 뺀 수량입니다. '+esc(WE.now.slice(11))+' 기준</div>'
+ +(w.b>=day?'<details class="noprint" id="wed"'+(w.st==='ask'||msg?' open':'')+'><summary class="m">이 주 날짜 바꾸기</summary><div class="row2" style="margin-top:8px"><div><div class="m">마감 날짜</div><input type="date" id="wcd" value="'+w.cut.slice(0,10)+'"></div><div><div class="m">마감 시각</div><input type="time" id="wct" value="'+w.cut.slice(11)+'"></div></div><div class="m" style="margin-top:8px">도착일</div><input type="date" id="wdd" value="'+w.d+'">'
+  +'<div class="er" id="wer">'+esc(msg||'')+'</div><button class="btn go" data-ws="save">이 날짜로 정하기</button>'+(w.off?'':'<button class="btn un" data-ws="off">이 주는 쉬기</button>')+(w.set?'<button class="btn un" data-ws="clear">따로 정한 날짜 지우기</button>':'')+'</details>':'')}
+$('weo').addEventListener('click',async e=>{const g=e.target.closest('button[data-wb]');if(g){WB=g.dataset.wb;drawWE();return}
+ const b=e.target.closest('button[data-ws]');if(!b)return;const k=b.dataset.ws,x={b:WB};$('wer').textContent='';
+ if(k==='save'){x.d=$('wdd').value;x.cut=$('wcd').value+' '+$('wct').value;if(!x.d||x.cut.length!==16){$('wer').textContent='날짜와 시각을 모두 골라 주세요.';return}}else x[k]=1;
+ if(!b.classList.contains('sure')){const T={save:'이 날짜로 정하기',off:'이 주는 쉬기',clear:'따로 정한 날짜 지우기'};$('weo').querySelectorAll('.sure').forEach(y=>{y.classList.remove('sure');y.textContent=T[y.dataset.ws]});b.classList.add('sure');b.textContent=(k==='save'?wD(x.cut)+' '+wT(x.cut)+' 마감, '+wD(x.d)+' 도착':k==='off'?'이 주는 배송 안 함':'원래 기준으로')+' · 한 번 더 누르면 저장';return}
+ b.disabled=true;b.textContent='저장 중…';try{WE=await call('adminRWeekSet',x,true);drawWE()}catch(er){drawWE(er.message)}});
 $('rm').onchange=()=>loadTab();
 async function loadRP(){const c=$('rs').value,s=RS.find(x=>x.c===c);RE={};RP=null;$('rpb').hidden=true;$('rsi').innerHTML=s?[esc(s.ship||'택배'),'품목 '+s.cnt+'개',s.on?'주문받는 중':'<span class="wt">주문 안 받음</span>',s.lg?'':'<span class="er">로그인 번호 없음</span>'].filter(String).join(' · '):'';if(!s)return;
  const r=await call('adminRPrices',{c:c});if($('rs').value!==c)return;RP=r;$('rpb').hidden=false;drawRP()}

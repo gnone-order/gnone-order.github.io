@@ -61,6 +61,7 @@ h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
 .shipn{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--soft);color:var(--emd);font-size:14px;font-weight:800;line-height:1.4}.shipn.due{color:var(--ink)}.shipn.due b{color:var(--emd)}
 .row.big{font-size:19px;font-weight:900;border-top:2px solid var(--ink);margin-top:6px;padding-top:10px}
 .fld{margin:14px 0}.fld label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.wkl{font-size:13px;font-weight:700;color:var(--emd);line-height:1.4;margin-top:2px}.wkg{font-weight:700;margin:12px 0 2px;color:var(--emd)}
 .warn{background:var(--pink);border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-top:14px}
 .done{text-align:center;padding:6px 0}
@@ -126,6 +127,10 @@ const totals=it=>{let sup=0,vat=0;for(const i of it){const x=split(P[i.id],i.q*P
 /* 소매처는 택배비가 없고, 정해진 거래처만 주문마다 박스값 1개가 자동으로 붙음 (서버가 같은 값으로 붙임) */
 const shipSp=()=>null,shipFee=t=>D&&D.box&&t.all>0?D.box.pr:0,shipMsg=t=>shipFee(t)?`박스값 ${won(shipFee(t))} 별도`:'',shipNote=t=>'';
 const shipRow=t=>shipFee(t)?`<div class="row"><span>${esc(D.box.n)} × 1 (자동 포함)</span><span>${won(shipFee(t))}</span></div>`:'';
+/* 주간배송 품목(냉장계란): 마감과 도착일은 서버가 계산해 준 값(p.wk)을 그대로 보여 줌 */
+const hm=s=>{const [h,m]=s.slice(11).split(':').map(Number);return(h<12?'오전 ':'오후 ')+(h%12||12)+'시'+(m?' '+m+'분':'')};
+const wkTxt=p=>!p.wk?'':(p.wk.x?'이번 도착일을 정하는 중입니다':label(p.wk.cut.slice(0,10))+' '+hm(p.wk.cut)+'까지 주문하면 '+label(p.wk.d)+' 도착');
+const wkDiv=p=>p.wk?`<div class="wkl">${esc(wkTxt(p))}</div>`:'';
 const saveCart=()=>{LS.set('cart_'+CK(),cart);LS.set('fav_'+CK(),fav)};
 let tT;function toast(m,undo){const t=$('#toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='되돌리기';b.style.cssText='border:0;background:none;color:var(--em);font-weight:700;margin-left:10px';b.onclick=()=>{undo();t.style.display='none'};t.append(b)}t.style.display='block';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',3500)}
 const ov=$('#ov'),sh=$('#sh');const close=()=>ov.classList.remove('open');
@@ -185,9 +190,10 @@ function render(){renderTop();renderNB();renderCats();renderList();renderBar();r
 function renderRep(){const r=D.rep;if(!r||!r.cnt){$('#rep').innerHTML='';return}const d=r.prev?Math.round((r.tot-r.prev)/r.prev*100):null;
   $('#rep').innerHTML=`<h2>${r.m}월 우리 가게 구매</h2><div class="repc"><div><b>${won(r.tot)}</b><span class="sub">${r.cnt}건 주문${r.prev?` · 지난달 ${won(r.prev)}${d!==null?` (${d>=0?'+':''}${d}%)`:''}`:''}</span></div>${r.top.length?`<div class="sub">많이 주문한 품목 · ${r.top.map(x=>esc(x[0])+' '+x[1]).join(', ')}</div>`:''}</div>`}
 function renderTop(){
-  const dd=D.dd,free=dd.cut>=24;$('#cutT').innerHTML=free?'<b>오늘</b> 주문하면':'<b>오후 '+(dd.cut>12?dd.cut-12:dd.cut)+'시</b>까지 주문하면';$('#earliest').textContent=label(dd.days[0]);/* 마감시각 24 = 마감 없음 (밤 12시에 날짜만 넘어감) */
+  const dd=D.dd,free=dd.cut>=24,g=x=>{const z=new Date();z.setDate(z.getDate()+x);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')},near=[0,1].find(x=>g(x)===dd.days[0]);
+  $('#cutT').innerHTML=dd.am?'<b>'+(near===0?'오늘':near===1?'내일':label(dd.days[0]))+' 오전 '+dd.am+'시</b> 전까지 주문하면':free?'<b>오늘</b> 주문하면':'<b>오후 '+(dd.cut>12?dd.cut-12:dd.cut)+'시</b>까지 주문하면';$('#earliest').textContent=label(dd.days[0]);/* 마감시각 24 = 마감 없음 (밤 12시에 날짜만 넘어감) */
   const n=new Date(),m=dd.cut*60-(n.getHours()*60+n.getMinutes()),wd=n.getDay();
-  $('#left').textContent=(free&&dd.shipToday)?'마감 시간 없음':(dd.shipToday&&m>0)?`마감까지 ${Math.floor(m/60)}시간 ${m%60}분`:((!dd.shipToday?(dd.hol===false?'오늘은 택배 발송 없음 · 다음 발송일로 접수':'오늘은 휴무 · 다음 영업일로 접수'):'오늘 마감 지남 · 위 날짜에 도착'));
+  const am=dd.am?((near||0)*24+dd.am)*60-(n.getHours()*60+n.getMinutes()):0;$('#left').textContent=dd.am?(near===undefined||am<=0?'':`마감까지 ${Math.floor(am/60)}시간 ${am%60}분`):(free&&dd.shipToday)?'마감 시간 없음':(dd.shipToday&&m>0)?`마감까지 ${Math.floor(m/60)}시간 ${m%60}분`:((!dd.shipToday?(dd.hol===false?'오늘은 택배 발송 없음 · 다음 발송일로 접수':'오늘은 휴무 · 다음 영업일로 접수'):'오늘 마감 지남 · 위 날짜에 도착'));
 }
 function renderNB(){const ns=D.notices,un=ns.filter(n=>!n.read),b=$('#nb');if(!ns.length){b.style.display='none';return}
   b.style.display='';b.classList.toggle('new',!!un.length);b.innerHTML='<span class="nt"></span><span class="nx"></span><span class="sub">보기 ›</span>';
@@ -197,13 +203,13 @@ function renderList(){
   const q=$('#q').value.trim();
   const ps=D.catalog.filter(p=>(cat==='전체'||(cat==='즐겨찾기'?fav.includes(p.id):p.c===cat))&&(!q||p.n.includes(q)));
   $('#list').innerHTML=ps.length?ps.map(p=>{const n=cart[p.id]||0;return `<div class="item" data-id="${esc(p.id)}"><button class="star" aria-pressed="${fav.includes(p.id)}" aria-label="즐겨찾기">★</button>
-   <div class="inf">${IMG.has(p.id)?`<img class="th" src="../img/${esc(p.id)}.jpg" alt="" loading="lazy" data-z="${esc(p.id)}">`:''}<div><div class="nm">${esc(p.n)}${p.tx?'<span class="tax">과세</span>':''}</div><div class="sub">${p.pr?won(p.pr):"맡긴 물건 0원"} / ${esc(p.u)} · ${esc(p.s)}${p.bq>1?` · <span class="bxq">1박스 ${p.bq}${esc(p.u)}</span>`:''}${p.k?' · '+esc(p.k):''}</div></div></div>
+   <div class="inf">${IMG.has(p.id)?`<img class="th" src="../img/${esc(p.id)}.jpg" alt="" loading="lazy" data-z="${esc(p.id)}">`:''}<div><div class="nm">${esc(p.n)}${p.tx?'<span class="tax">과세</span>':''}</div><div class="sub">${p.pr?won(p.pr):"맡긴 물건 0원"} / ${esc(p.u)} · ${esc(p.s)}${p.bq>1?` · <span class="bxq">1박스 ${p.bq}${esc(p.u)}</span>`:''}${p.k?' · '+esc(p.k):''}</div>${wkDiv(p)}</div></div>
    ${p.so?'<span class="sold">준비중</span>':`<div class="qc"><div class="step${n?' on':''}"><button data-d="-1" aria-label="빼기">−</button><input inputmode="numeric" value="${n}" aria-label="${esc(p.n)} 수량"><button data-d="1" aria-label="더하기">+</button></div>${p.bq>1?`<button class="pb" data-d="${p.bq}" aria-label="1박스(${p.bq}${esc(p.u)}) 담기">+1박스</button>`:''}</div>`}</div>`}).join('')
    :`<p class="sub" style="padding:20px 0">${cat==='즐겨찾기'?'자주 시키는 품목의 ★를 눌러 두면 여기에 모입니다.':'찾는 품목이 없습니다.'}</p>`;
 }
 function renderBar(){const it=items(),t=totals(it);let mn=0;try{mn=Number(D&&D.min)||0}catch(e){}const short=mn>0&&t.all<mn;const sf=shipFee(t),sm=shipMsg(t);$('#cnt').textContent=it.length?(short?`${won(mn-t.all)} 더 담으면 주문 가능`:(sm?`${it.length}개 품목 · ${sm}`:`${it.length}개 품목 · 부가세 포함`)):(mn>0?`최소 주문금액 ${won(mn)}`:(shipSp()?(shipSp().fee>0?`${won(shipSp().free)} 이상 ${shipSp().jeju>0?'기본 ':''}택배비 무료`:'')+(shipSp().jeju>0?`${shipSp().fee>0?' · ':''}제주 추가 ${won(shipSp().jeju)}`:''):'담은 품목 없음'));$('#tot').textContent=won(t.all);$('#go').disabled=!it.length||short;$('#cv').textContent=it.length||'';$('#cartBtn').disabled=!it.length}
 function openCart(){const it=items();if(!it.length)return;const t=totals(it),mn=Number(D&&D.min)||0,short=mn>0&&t.all<mn;
-  sh.innerHTML=`<h3 id="shT">🛒 장바구니 · ${it.length}개 품목</h3>${it.map(i=>{const p=P[i.id];return `<div class="ci" data-c="${esc(i.id)}"><div><div class="nm">${esc(p.n)}</div><div class="pr">${won(p.pr)} × ${i.q}${esc(p.u)} = <b>${won(i.q*p.pr)}</b></div></div><div class="cq"><button data-d="-1" aria-label="빼기">−</button><span>${i.q}</span><button data-d="1" aria-label="더하기">+</button></div><button class="cdel" data-d="0">삭제</button></div>`}).join('')}
+  sh.innerHTML=`<h3 id="shT">🛒 장바구니 · ${it.length}개 품목</h3>${it.map(i=>{const p=P[i.id];return `<div class="ci" data-c="${esc(i.id)}"><div><div class="nm">${esc(p.n)}</div><div class="pr">${won(p.pr)} × ${i.q}${esc(p.u)} = <b>${won(i.q*p.pr)}</b></div>${wkDiv(p)}</div><div class="cq"><button data-d="-1" aria-label="빼기">−</button><span>${i.q}</span><button data-d="1" aria-label="더하기">+</button></div><button class="cdel" data-d="0">삭제</button></div>`}).join('')}
    ${shipRow(t)?`<div style="margin-top:8px">${shipRow(t)}</div>`:''}<div class="row big" style="margin-top:8px"><span>합계 (부가세 포함)</span><span>${won(t.all+shipFee(t))}</span></div>${shipNote(t)}${short?`<div class="warn">${won(mn-t.all)} 더 담으면 주문할 수 있습니다 (최소 ${won(mn)})</div>`:''}
    <div class="acts"><button class="btn" id="cb">더 담기</button><button class="btn pri" id="cg" ${short?'disabled':''}>주문 확인</button></div>`;
   ov.classList.add('open');$('#cb').onclick=close;$('#cg').onclick=()=>{close();$('#go').click()};
@@ -214,7 +220,7 @@ const payBox=(amt)=>{const d=document.createElement('div');d.className='warn';d.
 function renderMine(){
   const os=D.orders;
   $('#mine').innerHTML=os.length?os.map((o,i)=>`<div class="hist"><div><b>${esc(label(o.d))} 도착분</b> <span class="sub">${esc(o.no)}${o.ed?' · 지앤원에서 수정함':''}</span></div><span class="st ${SC[o.st]||''}">${esc(SL(o))}</span>
-   <div class="sub" style="grid-column:1/-1">${o.items.map(x=>esc(x[2])+' '+x[1]).join(', ')} · ${won(o.tot)}${o.inv?`<br>🚚 ${esc(D.carrier||'택배')} ${esc(o.inv)} <a class="again" style="display:inline-block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query=${encodeURIComponent((D.carrier||'')+' '+o.inv)}">배송조회</a>`:''}<br><button class="again" data-i="${i}">이대로 다시 담기</button>${LEFT(o)>0?`<button class="again cx" data-n="${esc(o.no)}">주문 취소</button> <span class="sub">${Math.ceil(LEFT(o)/60000)}분 안에 취소할 수 있어요</span>`:''}</div><div class="pw" data-i="${i}" style="grid-column:1/-1"></div></div>`).join('')
+   <div class="sub" style="grid-column:1/-1">${o.items.map(x=>esc(x[2])+' '+x[1]).join(', ')} · ${won(o.tot)}${o.inv?`<br>🚚 ${esc(D.carrier||'택배')} ${esc(o.inv)} <a class="again" style="display:inline-block;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?query=${encodeURIComponent((D.carrier||'')+' '+o.inv)}">배송조회</a>`:''}<br><button class="again" data-i="${i}">이대로 다시 담기</button>${LEFT(o)>0?`<button class="again cx" data-n="${esc(o.no)}">주문 취소</button> <span class="sub">${LEFT(o)>36e4?esc(label(o.d))+' 아침 6시 전까지 본사에서 취소할 수 있어요':Math.ceil(LEFT(o)/60000)+'분 안에 취소할 수 있어요'}</span>`:''}</div><div class="pw" data-i="${i}" style="grid-column:1/-1"></div></div>`).join('')
    :'<p class="sub">아직 주문이 없습니다.</p>';
   $('#mine').querySelectorAll('.pw').forEach(w=>{const o=os[+w.dataset.i];if(o.st==='입금대기'&&D.bank)w.append(payBox(o.tot))});
 }
@@ -297,7 +303,7 @@ function bind(){
   $('#list').addEventListener('focusout',e=>{const r=e.target.closest('.item');if(r&&e.target.matches('input'))e.target.value=cart[r.dataset.id]||0});
   $('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;renderCats();renderList()});
   $('#q').addEventListener('input',renderList);
-  $('#reorder').onclick=()=>{if(!D.orders.length){toast('이전 주문이 없습니다');return}fill(D.orders[0])};
+  $('#reorder').onclick=()=>{if(!D.orders.length){toast('이전 주문이 없습니다');return}const a=D.orders[0];/* 도착일이 달라 나뉜 주문은 함께 담음 */fill({d:a.d,items:D.orders.filter(o=>o===a||o.at&&o.at===a.at).flatMap(o=>o.items)})};
   $('#mine').addEventListener('click',async e=>{const c=e.target.closest('.cx');if(c){if(!c.dataset.arm){c.dataset.arm=1;c.textContent='정말 취소할까요? 한 번 더 누르세요';setTimeout(()=>{if(c.isConnected&&!c.disabled){delete c.dataset.arm;c.textContent='주문 취소'}},4000);return}c.disabled=true;c.textContent='취소하는 중…';try{D.orders=adm()?await callK('adminRCancel',{c:A.s,no:c.dataset.n}):await call('rCancel',A.s,A.p,c.dataset.n);T0=Date.now();renderMine();toast('주문을 취소했습니다')}catch(err){toast(err.message);c.disabled=false;delete c.dataset.arm;c.textContent='주문 취소'}return}const b=e.target.closest('.again');if(b){fill(D.orders[+b.dataset.i]);scrollTo({top:0,behavior:'smooth'})}});
   $('#clear').onclick=()=>{const o={...cart};if(!Object.keys(o).length)return;cart={};saveCart();renderList();renderBar();toast('장바구니를 비웠습니다',()=>{cart=o;saveCart();renderList();renderBar()})};
   $('#nb').onclick=()=>{
@@ -311,31 +317,34 @@ function bind(){
   };
 }
 $('#cartBtn').onclick=openCart;
-$('#go').onclick=()=>{
-  const it=items(),t=totals(it),short=t.all<D.min,sf=shipFee(t);
+const goSheet=(msg,memo)=>{
+  const it=items(),t=totals(it),short=t.all<D.min,sf=shipFee(t),W=it.filter(i=>P[i.id].wk),N=it.filter(i=>!P[i.id].wk),wd=Object.fromEntries(W.map(i=>[i.id,P[i.id].wk.d]));
+  const row=i=>{const p=P[i.id];return `<div class="row"><span>${esc(p.n)} × ${i.q}${esc(p.u)}</span><span>${won(i.q*p.pr)}</span></div>`};
   sh.innerHTML=`<h3 id="shT">주문 확인 · ${esc(D.n)}</h3>
-   ${it.map(i=>{const p=P[i.id];return `<div class="row"><span>${esc(p.n)} × ${i.q}${esc(p.u)}</span><span>${won(i.q*p.pr)}</span></div>`}).join('')}
+   ${W.length&&N.length?'<div class="wkg">아래에서 고른 날 도착</div>':''}${N.map(row).join('')}${[...new Set(W.map(i=>wd[i.id]))].map(d=>`<div class="wkg">${esc(label(d))} 도착</div>`+W.filter(i=>wd[i.id]===d).map(row).join('')).join('')}
    <div class="row" style="border-top:1px solid var(--line);margin-top:6px"><span>공급가액</span><span>${won(t.sup)}</span></div>
    <div class="row"><span>부가세</span><span>${won(t.vat)}</span></div>${shipRow(t)}<div class="row"><span>배송</span><span>${esc(D.ship)}</span></div><div class="row big"><span>합계</span><span>${won(t.all+sf)}</span></div>
    ${short?`<div class="warn">최소 주문금액은 ${won(D.min)}입니다.</div>`:''}
-   <div class="fld"><label for="dd">도착 희망일</label><select id="dd">${D.dd.days.map(d=>`<option value="${d}">${label(d)}</option>`).join('')}${adm()?'<option value="">다른 날짜 고르기</option>':''}</select>${adm()?'<input type="date" id="dx" aria-label="다른 도착일" style="display:none;width:100%;margin-top:8px;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit">':''}</div>
+   ${W.length&&N.length?`<div class="warn"><b>${W.map(i=>esc(P[i.id].n)).join(', ')}</b>은 ${esc(label(wd[W[0].id]))}에 도착하고, 따로 한 건으로 접수됩니다. 주문이 두 건으로 나뉘고, 취소도 각각 합니다.</div>`:''}
+   <div class="fld"${N.length?'':' style="display:none"'}><label for="dd">${W.length?'나머지 품목 도착 희망일':'도착 희망일'}</label><select id="dd">${D.dd.days.map(d=>`<option value="${d}">${label(d)}</option>`).join('')}${adm()?'<option value="">다른 날짜 고르기</option>':''}</select>${adm()?'<input type="date" id="dx" aria-label="다른 도착일" style="display:none;width:100%;margin-top:8px;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit">':''}</div>
    <div class="fld"><label for="memo">요청사항 (선택)</label><textarea id="memo" rows="2" maxlength="100" placeholder="예: 오전 10시 전 도착, 뒷문 납품"></textarea></div>
-   ${adm()?`<div class="warn"><b>관리자 대신 주문</b><br>${D.test?'시험용 거래처라 이카운트로 가지 않습니다.':`<b>${esc(D.n)}</b>의 실제 주문으로 들어가고, 5분 뒤 이카운트로 넘어갑니다.`} 요청사항 앞에 [대리주문]이 남습니다.</div>`:''}<div class="err" id="pe"></div>
+   ${adm()?`<div class="warn"><b>관리자 대신 주문</b><br>${D.test?'시험용 거래처라 이카운트로 가지 않습니다.':`<b>${esc(D.n)}</b>의 실제 주문으로 들어가고, 5분 뒤 이카운트로 넘어갑니다.${W.length?` ${W.map(i=>esc(P[i.id].n)).join(', ')}은 도착일 아침 6시에 넘어갑니다.`:''}`} 요청사항 앞에 [대리주문]이 남습니다.</div>`:''}<div class="err" id="pe"></div>
    <div class="acts"><button class="btn" id="back">더 담기</button><button class="btn pri" id="place" ${short?'disabled':''}>${won(t.all+sf)} 주문하기</button></div>`;
-  ov.classList.add('open');$('#back').onclick=close;
+  ov.classList.add('open');$('#back').onclick=close;if(memo)$('#memo').value=memo;if(msg)$('#pe').textContent=msg;
   if(adm())$('#dd').onchange=()=>{$('#dx').style.display=$('#dd').value?'none':''};
   $('#place').onclick=async()=>{
     const b=$('#place'),dv=$('#dd').value||($('#dx')?$('#dx').value:'');if(!dv){$('#pe').textContent='도착일을 골라 주세요.';return}
     if(adm()&&!b.dataset.sure){b.dataset.sure=1;$('#pe').textContent='';b.textContent=(D.test?'시험':'실제')+' 주문을 넣습니다 · 한 번 더 누르세요';return}b.disabled=true;b.textContent='주문 접수 중…';
     try{
-      const q={d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])},r=adm()?await callK('adminROrder',{c:A.s,req:q}):await call('rOrder',A.s,A.p,q);
+      const q={d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])};if(W.length)q.wd=wd;const r=adm()?await callK('adminROrder',{c:A.s,req:q}):await call('rOrder',A.s,A.p,q);
       cart={};saveCart();D.orders=r.orders;T0=Date.now();setTimeout(()=>{if(D&&$('#mine'))renderMine()},301000);
-      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3><div class="no">${esc(r.no)}</div><p>${esc(label(dv))} 도착 예정 · ${won(r.tot)}</p><p class="sub">잘못 주문했으면 5분 안에 주문 내역에서 취소할 수 있어요.</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
+      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3>${(r.parts||[]).length>1?r.parts.map(x=>`<p style="margin:10px 0 0"><b>${esc(label(x.d))} 도착</b> · ${won(x.tot)}<br><span class="sub">${esc(x.it.join(', '))}<br>${esc(x.no)}</span></p>`).join('')+`<p>합계 ${won(r.tot)}</p>`:`<div class="no">${esc(r.no)}</div><p>${esc(label(r.parts&&r.parts[0]?r.parts[0].d:dv))} 도착 예정 · ${won(r.tot)}</p>`}<p class="sub">잘못 주문했으면 5분 안에 주문 내역에서 취소할 수 있어요.</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
       if(r.bank){D.bank=r.bank;D.payer=r.payer}if(D.bank)$('#pbx').append(payBox(r.tot));
       $('#fin').onclick=()=>{close();render()};
-    }catch(e){$('#pe').textContent=e.message;b.disabled=false;b.textContent='다시 시도';if(/마감/.test(e.message))refresh()}
+    }catch(e){$('#pe').textContent=e.message;b.disabled=false;b.textContent='다시 시도';if(/마감|바뀌었|정하는 중/.test(e.message)){const mm=$('#memo').value;await refresh();if(A&&D&&b.isConnected){if(items().length)goSheet(e.message,mm);else{close();toast(e.message)}}}}
   };
 };
+$('#go').onclick=()=>goSheet();
 async function refresh(){
   try{const a=A,d=adm()?await callK('adminRBoot',{c:A.s}):await call('rBoot',A.s,A.p);if(A!==a)return;if(!adm())LS.set('boot_'+A.s,d);
     if(D&&$('#list')){D=d;T0=Date.now();P=Object.fromEntries(d.catalog.map(p=>[p.id,p]));fav=fav.filter(id=>P[id]);for(const id in cart)if(!P[id])delete cart[id];render()}else start(d)}
