@@ -225,6 +225,8 @@ const STN=s=>{s=String(s);return /무모한\s*초밥/.test(s)?'무모한초밥 '
 function card(o,btn){return '<div class="c"><div class="r"><span class="st">'+esc(STN(o.store))+'</span><span class="amt">'+won(o.tot)+'</span></div>'
  +'<div class="m">'+(o.rt?'':'입금자명 <b>'+esc(o.payer)+'</b> · ')+esc(o.no)+'<br>주문 '+esc(o.at)+' · 도착 '+esc(o.d)+'</div>'
  +'<div class="m">'+esc(o.items.join(', '))+'</div>'+(o.memo?'<div class="p">요청: '+esc(o.memo)+'</div>':'')+btn(o)+'</div>'}
+/* 주문한 지 5분 10초(거래처 취소 시간)가 지났는지. 서버 시각과 한국 시각 'M/d HH:mm' 비교 */
+function waited(at,srv){const m=/^(\d+)\/(\d+) (\d+):(\d+)/.exec(String(at));if(!m||!srv)return false;const y=new Date(srv+324e5).getUTCFullYear();let t=Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);if(t>srv+864e5)t=Date.UTC(y-1,m[1]-1,+m[2],m[3]-9,+m[4]);return srv-t>=37e4}
 function draw(r){
  $('h1').textContent='입금대기 ('+r.wait.length+'건)';
  $('w').innerHTML=r.wait.length?r.wait.map(o=>card(o,o=>(o.ed?'<div class="ed">✎ 본사 수정: '+esc(o.ed)+'</div>':'')+'<button class="btn go" data-no="'+esc(o.no)+'">입금확인</button><button class="btn un" data-edit="'+esc(o.no)+'">✎ 주문 수정</button>')).join(''):'<div class="empty">입금을 기다리는 주문이 없습니다.</div>';
@@ -232,7 +234,9 @@ function draw(r){
    const rt=o.rt?'<span class="tag">소매 외상</span> ':'';
    if(o.slip==='오류')return '<div class="m er">'+rt+'⚠ 이카운트 전송 오류: '+esc(o.note)+'</div>';
    if(o.slip)return '<div class="m ok">'+rt+'✔ 이카운트 전송 완료 ('+esc(o.slip)+')</div>';
-   if(o.rt)return '<div class="m wt">'+rt+'⏳ 거래처 취소 시간 5분이 지나면 이카운트로 전송</div>';
+   const tst=/본사테스트/.test(String(o.store).replace(/\s/g,''));
+   if(tst)return '<div class="m">'+rt+'시험 주문 · 이카운트로 보내지 않음</div>'+(o.rt?'':'<button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>');
+   if(o.rt)return '<div class="m wt">'+rt+(waited(o.at,r.srv)?'⏳ 취소 시간 지남 · 이카운트 전송 대기 (5분 안)':'⏳ 거래처 취소 시간 5분이 지나면 이카운트로 전송')+'</div>';
    return '<div class="m wt">⏳ 이카운트 전송 대기 (5분 안)</div><button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>'})).join(''):'<div class="empty">없음</div>';
  $('t').textContent=r.now+' 기준 · 1분마다 자동 새로 고침';
  if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs');e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ 사무실 PC 자동전송 기록이 없습니다':(m<30?'✔ 사무실 PC 자동전송 정상 ('+(m<1?'방금':m+'분 전')+' 동작)':'⚠ 사무실 PC 자동전송이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · 대리님 PC를 확인해 주세요');if(m>=30){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(r.hol){e.className='pcs noprint off';e.textContent='🌙 휴무일 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}else if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}

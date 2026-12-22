@@ -114,6 +114,10 @@ const label=s=>{const [a,b,c]=s.split('-').map(Number),d=new Date(a,b-1,c);retur
 const API='https://script.google.com/macros/s/AKfycbz2RXey7uMWa5sD52vAaMXYc3i5SwEGrEvbnCm-vK3qA3gTUXH0nUQTTmhU5Bv3vVYX/exec';
 const ARGS={rBoot:['c','p'],rOrder:['c','p','req'],rRead:['c','p'],rCancel:['c','p','no']};
 const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);let r;try{r=await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
+/* 관리자 로그인: 비번은 이 화면이 열려 있는 동안만 기억하고 어디에도 저장하지 않음. 주소에 남지 않게 POST로만 보냄 */
+let AK='',LAST=Date.now();const adm=()=>!!(A&&A.adm);
+const callK=async(fn,x)=>{const k=AK;let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,k},x||{}))})}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
+const CK=()=>(A.adm?'adm_':'')+A.s;
 const LS={get(k,d){try{const v=localStorage.getItem('gr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gr_'+k,JSON.stringify(v))}catch(e){}}};
 let A=LS.get('auth',null),D=null,T0=0,P={},cart={},fav=[],cat='전체';
 const split=(p,a)=>{const s=p.tx?Math.round(a/1.1):a;return{sup:s,vat:a-s}};
@@ -122,7 +126,7 @@ const totals=it=>{let sup=0,vat=0;for(const i of it){const x=split(P[i.id],i.q*P
 /* 소매처는 택배비가 없고, 정해진 거래처만 주문마다 박스값 1개가 자동으로 붙음 (서버가 같은 값으로 붙임) */
 const shipSp=()=>null,shipFee=t=>D&&D.box&&t.all>0?D.box.pr:0,shipMsg=t=>shipFee(t)?`박스값 ${won(shipFee(t))} 별도`:'',shipNote=t=>'';
 const shipRow=t=>shipFee(t)?`<div class="row"><span>${esc(D.box.n)} × 1 (자동 포함)</span><span>${won(shipFee(t))}</span></div>`:'';
-const saveCart=()=>{LS.set('cart_'+A.s,cart);LS.set('fav_'+A.s,fav)};
+const saveCart=()=>{LS.set('cart_'+CK(),cart);LS.set('fav_'+CK(),fav)};
 let tT;function toast(m,undo){const t=$('#toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='되돌리기';b.style.cssText='border:0;background:none;color:var(--em);font-weight:700;margin-left:10px';b.onclick=()=>{undo();t.style.display='none'};t.append(b)}t.style.display='block';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',3500)}
 const ov=$('#ov'),sh=$('#sh');const close=()=>ov.classList.remove('open');
 ov.addEventListener('click',e=>{if(e.target===ov&&A)close()});
@@ -133,25 +137,49 @@ const SRT=a=>a.slice().sort((x,y)=>STN(x).localeCompare(STN(y),'ko'));
 /* 거래처마다 받은 링크(…/shop/#번호)로 열면 번호가 채워짐. 홈 화면에서 다시 열어도 남게 저장 */
 let CODE=decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^0-9A-Z]/g,'').slice(0,12);if(CODE)LS.set('code',CODE);else CODE=LS.get('code','')||'';
 function login(){
-  $('#bar').style.display='none';if($('#ld'))$('#ld').textContent='거래처 번호와 PIN 번호로 로그인해 주세요.';
-  sh.innerHTML='<h3 id="shT">소매처 로그인</h3><div class="fld"><label for="ls">거래처 번호 (사업자번호)</label><input id="ls" value="'+esc(CODE)+'" maxlength="12" autocapitalize="characters" autocomplete="username" placeholder="000-00-00000" style="width:100%;font-size:20px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:52px"></div>'+
-   '<div class="fld"><label for="lp">지앤원에서 받은 PIN 번호 6자리</label><input id="lp" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:52px"></div>'+
-   '<div class="err" id="le" role="alert"></div><button class="btn pri" id="lg" style="width:100%">시작하기</button>';
+  $('#bar').style.display='none';if($('#ld'))$('#ld').textContent='코드번호와 비번으로 로그인해 주세요.';
+  sh.innerHTML='<h3 id="shT">소매처 로그인</h3><div class="fld"><label for="ls">코드번호</label><input id="ls" value="'+esc(CODE)+'" maxlength="12" autocapitalize="characters" autocomplete="username" style="width:100%;font-size:20px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:52px"></div>'+
+   '<div class="fld"><label for="lp">비번 6자리</label><input id="lp" class="pin" inputmode="numeric" maxlength="8" autocomplete="off" style="width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:52px"></div>'+
+   '<div class="err" id="le" role="alert"></div><button class="btn pri" id="lg" style="width:100%">시작하기</button><button class="btn" id="adl" style="width:100%;margin-top:10px;font-size:14px;color:var(--mute);border-color:transparent;background:none">지앤원 관리자 로그인</button>';$('#adl').onclick=()=>admLogin();
   ov.classList.add('open');
-  $('#lg').onclick=async()=>{const s=$('#ls').value.toUpperCase().replace(/[^0-9A-Z]/g,''),p=$('#lp').value.trim();if(!/^([0-9]{10}|[A-Z][0-9]{3,9})$/.test(s)){$('#le').textContent='거래처 번호를 확인해 주세요. 사업자번호 10자리나 지앤원에서 받은 코드예요.';return}if(!p){$('#le').textContent='PIN 번호를 넣어 주세요.';return}
+  $('#lg').onclick=async()=>{const s=$('#ls').value.toUpperCase().replace(/[^0-9A-Z]/g,''),p=$('#lp').value.trim();if(!/^([0-9]{10}|[A-Z][0-9]{3,9})$/.test(s)){$('#le').textContent='코드번호를 확인해 주세요. 지앤원에서 받은 번호 그대로 넣어 주세요.';return}if(!p){$('#le').textContent='비번을 넣어 주세요.';return}
     $('#lg').disabled=true;$('#lg').textContent='확인 중…';
-    try{const d=await call('rBoot',s,p);A={s,p};LS.set('auth',A);LS.set('boot_'+s,d);close();start(d)}catch(e){$('#le').textContent=e.message;$('#lg').disabled=false;$('#lg').textContent='시작하기'}};
+    try{const d=await call('rBoot',s,p);A={s,p};LS.set('auth',A);LS.set('boot_'+s,d);close();start(d)}catch(e){$('#le').textContent=e.message.replace('거래처 번호 또는 PIN 번호가','코드번호 또는 비번이').replace('PIN 번호를','비번을');$('#lg').disabled=false;$('#lg').textContent='시작하기'}};
 }
-const logout=()=>{A=null;D=null;LS.set('auth',null);$('#who').textContent='로그인해 주세요';$('#app').innerHTML='<p class="load" id="ld"></p>';login()};
+/* 관리자: 비번 → 거래처 고르기 → 그 거래처 화면 그대로 보고 대신 주문 */
+function admLogin(msg){
+  if($('#ld'))$('#ld').textContent='';
+  sh.innerHTML='<h3 id="shT">지앤원 관리자 로그인</h3><p class="sub">본사관리 앱과 같은 비번입니다. 거래처 비번 없이 거래처를 골라 품목과 단가를 보고 대신 주문할 수 있습니다.</p><div class="fld"><label for="ap">관리자 비번</label><input id="ap" type="password" autocomplete="off" maxlength="40" style="width:100%;font-size:20px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:52px"></div><div class="err" id="le" role="alert"></div><div class="acts"><button class="btn" id="ab">뒤로</button><button class="btn pri" id="ag">들어가기</button></div>';
+  ov.classList.add('open');if(msg)$('#le').textContent=msg;$('#ab').onclick=login;
+  const go=async()=>{const b=$('#ag'),p=$('#ap').value;if(!p){$('#le').textContent='관리자 비번을 넣어 주세요.';return}
+    b.disabled=true;b.textContent='확인 중…';AK=p;LAST=Date.now();
+    try{const l=await callK('adminRStores');admPick(l)}catch(e){AK='';if($('#le')){$('#le').textContent=e.message;b.disabled=false;b.textContent='들어가기'}}};
+  $('#ag').onclick=go;$('#ap').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+function admPick(l){
+  sh.innerHTML='<h3 id="shT">거래처 고르기</h3><div class="err" id="le" role="alert"></div><div class="pick" id="apl"></div><div class="acts" style="grid-template-columns:1fr"><button class="btn" id="ax"></button></div>';
+  ov.classList.add('open');const back=!!(A&&D);$('#ax').textContent=back?'닫기':'관리자 로그아웃';$('#ax').onclick=()=>back?close():logout();
+  l.forEach(x=>{const b=document.createElement('button');b.className='btn';b.innerHTML='<b></b> <span class="sub"></span>';b.querySelector('b').textContent=x.n;b.querySelector('.sub').textContent=(x.on?'열림':'닫힘')+' · '+(x.ship.indexOf('직')>=0?'직배송':'택배')+' · 품목 '+x.cnt+'개';
+    b.onclick=async()=>{$('#apl').querySelectorAll('button').forEach(z=>z.disabled=true);$('#le').textContent='';
+      try{const d=await callK('adminRBoot',{c:x.lg});if(!AK)return;A={s:x.lg,adm:1};cat='전체';close();start(d);scrollTo(0,0)}catch(e){if($('#apl')){$('#le').textContent=e.message;$('#apl').querySelectorAll('button').forEach(z=>z.disabled=false)}}};
+    $('#apl').append(b)});
+}
+function admBar(){const w=document.createElement('div');w.className='warn';w.id='adb';w.innerHTML='<b></b><br><span></span><br><button class="again" id="adc" style="color:var(--ink)">거래처 바꾸기</button>';
+  w.querySelector('b').textContent='관리자로 보는 중 · '+D.n;
+  w.querySelector('span').textContent=D.test?'시험용 거래처라 주문해도 이카운트로 가지 않습니다.':(D.on?'':'이 거래처 앱은 닫혀 있고, 여기서 봐도 열리지 않습니다. ')+'여기서 넣은 주문은 실제 주문이고 5분 뒤 이카운트로 넘어갑니다.';
+  $('#app').prepend(w);$('#adc').onclick=async()=>{const b=$('#adc');b.disabled=true;try{admPick(await callK('adminRStores'))}catch(e){toast(e.message)}b.disabled=false}}
+const admIdle=()=>{if(AK&&Date.now()-LAST>5*60000){logout();admLogin('5분 동안 쓰지 않아 잠겼습니다. 비번을 다시 넣어 주세요.')}};
+['pointerdown','keydown','input'].forEach(t=>document.addEventListener(t,()=>{if(AK){admIdle();LAST=Date.now()}},true));setInterval(admIdle,15000);
+const logout=()=>{AK='';A=null;D=null;LS.set('auth',null);$('#who').textContent='로그인해 주세요';$('#app').innerHTML='<p class="load" id="ld"></p>';login()};
 $('#chg').onclick=()=>{if(A)logout();else login()};
 
 /* 화면 */
 function start(d){
-  D=d;T0=Date.now();P=Object.fromEntries(d.catalog.map(p=>[p.id,p]));cart=LS.get('cart_'+A.s,{});fav=LS.get('fav_'+A.s,[]).filter(id=>P[id]);
+  D=d;T0=Date.now();P=Object.fromEntries(d.catalog.map(p=>[p.id,p]));cart=LS.get('cart_'+CK(),{});fav=LS.get('fav_'+CK(),[]).filter(id=>P[id]);
   for(const id in cart)if(!P[id])delete cart[id];
-  $('#who').textContent=d.n+' · '+d.ship;$('#app').innerHTML='';$('#app').append($('#main').content.cloneNode(true));$('#bar').style.display='';
+  $('#who').textContent=(adm()?'관리자 · ':'')+d.n+' · '+d.ship;$('#app').innerHTML='';$('#app').append($('#main').content.cloneNode(true));$('#bar').style.display='';
   $('#tel').textContent=d.tel?'문의 '+d.tel:'';
-  bind();render();
+  bind();render();if(adm())admBar();
 }
 function render(){renderTop();renderNB();renderCats();renderList();renderBar();renderMine();renderRep()}
 function renderRep(){const r=D.rep;if(!r||!r.cnt){$('#rep').innerHTML='';return}const d=r.prev?Math.round((r.tot-r.prev)/r.prev*100):null;
@@ -270,7 +298,7 @@ function bind(){
   $('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;renderCats();renderList()});
   $('#q').addEventListener('input',renderList);
   $('#reorder').onclick=()=>{if(!D.orders.length){toast('이전 주문이 없습니다');return}fill(D.orders[0])};
-  $('#mine').addEventListener('click',async e=>{const c=e.target.closest('.cx');if(c){if(!c.dataset.arm){c.dataset.arm=1;c.textContent='정말 취소할까요? 한 번 더 누르세요';setTimeout(()=>{if(c.isConnected&&!c.disabled){delete c.dataset.arm;c.textContent='주문 취소'}},4000);return}c.disabled=true;c.textContent='취소하는 중…';try{D.orders=await call('rCancel',A.s,A.p,c.dataset.n);T0=Date.now();renderMine();toast('주문을 취소했습니다')}catch(err){toast(err.message);c.disabled=false;delete c.dataset.arm;c.textContent='주문 취소'}return}const b=e.target.closest('.again');if(b){fill(D.orders[+b.dataset.i]);scrollTo({top:0,behavior:'smooth'})}});
+  $('#mine').addEventListener('click',async e=>{const c=e.target.closest('.cx');if(c){if(!c.dataset.arm){c.dataset.arm=1;c.textContent='정말 취소할까요? 한 번 더 누르세요';setTimeout(()=>{if(c.isConnected&&!c.disabled){delete c.dataset.arm;c.textContent='주문 취소'}},4000);return}c.disabled=true;c.textContent='취소하는 중…';try{D.orders=adm()?await callK('adminRCancel',{c:A.s,no:c.dataset.n}):await call('rCancel',A.s,A.p,c.dataset.n);T0=Date.now();renderMine();toast('주문을 취소했습니다')}catch(err){toast(err.message);c.disabled=false;delete c.dataset.arm;c.textContent='주문 취소'}return}const b=e.target.closest('.again');if(b){fill(D.orders[+b.dataset.i]);scrollTo({top:0,behavior:'smooth'})}});
   $('#clear').onclick=()=>{const o={...cart};if(!Object.keys(o).length)return;cart={};saveCart();renderList();renderBar();toast('장바구니를 비웠습니다',()=>{cart=o;saveCart();renderList();renderBar()})};
   $('#nb').onclick=()=>{
     sh.innerHTML='<h3 id="shT">지앤원 공지</h3><div id="nlist"></div><div class="acts" style="grid-template-columns:1fr"><button class="btn pri" id="x">닫기</button></div>';
@@ -279,7 +307,7 @@ function bind(){
       if(!n.read){const t=document.createElement('span');t.className='tag';t.style.cssText='background:var(--em);color:#fff';t.textContent='새 글';d.querySelector('h4').append(t)}
       d.querySelector('.sub').textContent=n.at+' · (주)지앤원';d.querySelector('p').textContent=n.b;$('#nlist').append(d)}
     ov.classList.add('open');$('#x').onclick=close;
-    if(D.notices.some(n=>!n.read)){D.notices.forEach(n=>n.read=true);renderNB();call('rRead',A.s,A.p).catch(()=>{})}
+    if(!adm()&&D.notices.some(n=>!n.read)){D.notices.forEach(n=>n.read=true);renderNB();call('rRead',A.s,A.p).catch(()=>{})}
   };
 }
 $('#cartBtn').onclick=openCart;
@@ -290,15 +318,17 @@ $('#go').onclick=()=>{
    <div class="row" style="border-top:1px solid var(--line);margin-top:6px"><span>공급가액</span><span>${won(t.sup)}</span></div>
    <div class="row"><span>부가세</span><span>${won(t.vat)}</span></div>${shipRow(t)}<div class="row"><span>배송</span><span>${esc(D.ship)}</span></div><div class="row big"><span>합계</span><span>${won(t.all+sf)}</span></div>
    ${short?`<div class="warn">최소 주문금액은 ${won(D.min)}입니다.</div>`:''}
-   <div class="fld"><label for="dd">도착 희망일</label><select id="dd">${D.dd.days.map(d=>`<option value="${d}">${label(d)}</option>`).join('')}</select></div>
+   <div class="fld"><label for="dd">도착 희망일</label><select id="dd">${D.dd.days.map(d=>`<option value="${d}">${label(d)}</option>`).join('')}${adm()?'<option value="">다른 날짜 고르기</option>':''}</select>${adm()?'<input type="date" id="dx" aria-label="다른 도착일" style="display:none;width:100%;margin-top:8px;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit">':''}</div>
    <div class="fld"><label for="memo">요청사항 (선택)</label><textarea id="memo" rows="2" maxlength="100" placeholder="예: 오전 10시 전 도착, 뒷문 납품"></textarea></div>
-   <div class="err" id="pe"></div>
+   ${adm()?`<div class="warn"><b>관리자 대신 주문</b><br>${D.test?'시험용 거래처라 이카운트로 가지 않습니다.':`<b>${esc(D.n)}</b>의 실제 주문으로 들어가고, 5분 뒤 이카운트로 넘어갑니다.`} 요청사항 앞에 [대리주문]이 남습니다.</div>`:''}<div class="err" id="pe"></div>
    <div class="acts"><button class="btn" id="back">더 담기</button><button class="btn pri" id="place" ${short?'disabled':''}>${won(t.all+sf)} 주문하기</button></div>`;
   ov.classList.add('open');$('#back').onclick=close;
+  if(adm())$('#dd').onchange=()=>{$('#dx').style.display=$('#dd').value?'none':''};
   $('#place').onclick=async()=>{
-    const b=$('#place'),dv=$('#dd').value;b.disabled=true;b.textContent='주문 접수 중…';
+    const b=$('#place'),dv=$('#dd').value||($('#dx')?$('#dx').value:'');if(!dv){$('#pe').textContent='도착일을 골라 주세요.';return}
+    if(adm()&&!b.dataset.sure){b.dataset.sure=1;$('#pe').textContent='';b.textContent=(D.test?'시험':'실제')+' 주문을 넣습니다 · 한 번 더 누르세요';return}b.disabled=true;b.textContent='주문 접수 중…';
     try{
-      const r=await call('rOrder',A.s,A.p,{d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])});
+      const q={d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])},r=adm()?await callK('adminROrder',{c:A.s,req:q}):await call('rOrder',A.s,A.p,q);
       cart={};saveCart();D.orders=r.orders;T0=Date.now();setTimeout(()=>{if(D&&$('#mine'))renderMine()},301000);
       sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3><div class="no">${esc(r.no)}</div><p>${esc(label(dv))} 도착 예정 · ${won(r.tot)}</p><p class="sub">잘못 주문했으면 5분 안에 주문 내역에서 취소할 수 있어요.</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
       if(r.bank){D.bank=r.bank;D.payer=r.payer}if(D.bank)$('#pbx').append(payBox(r.tot));
@@ -307,12 +337,12 @@ $('#go').onclick=()=>{
   };
 };
 async function refresh(){
-  try{const d=await call('rBoot',A.s,A.p);LS.set('boot_'+A.s,d);
+  try{const a=A,d=adm()?await callK('adminRBoot',{c:A.s}):await call('rBoot',A.s,A.p);if(A!==a)return;if(!adm())LS.set('boot_'+A.s,d);
     if(D&&$('#list')){D=d;T0=Date.now();P=Object.fromEntries(d.catalog.map(p=>[p.id,p]));fav=fav.filter(id=>P[id]);for(const id in cart)if(!P[id])delete cart[id];render()}else start(d)}
-  catch(e){if(!D||/PIN/.test(e.message))login()}
+  catch(e){if(!adm()&&(!D||/PIN/.test(e.message)))login()}
 }
 if(A){const c=LS.get('boot_'+A.s,null);if(c){c.orders.forEach(o=>o.cx=0);start(c)}refresh()}else login();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&A&&D)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){admIdle();if(A&&D)refresh()}});
 }
 </script>
 </body>
