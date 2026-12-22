@@ -93,7 +93,7 @@ h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
 <div class="toast" id="toast" role="status"></div>
 <template id="main">
   <button class="nb" id="nb" style="display:none"></button>
-  <div class="notice"><span><b id="cutT"></b>까지 주문하면 <b id="earliest"></b> 도착</span><span id="left" class="sub"></span></div>
+  <div class="notice"><span><span id="cutT"></span> <b id="earliest"></b> 도착</span><span id="left" class="sub"></span></div>
   <div class="quick"><button class="btn ink" id="reorder">지난 주문 그대로 담기</button><button class="btn" id="clear">장바구니 비우기</button></div>
   <button class="btn" id="voice" style="width:100%;margin:-2px 0 10px;border-color:var(--em);color:var(--em);display:flex;align-items:center;justify-content:center;gap:8px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg>음성 주문</button>
   <input type="search" id="q" placeholder="품목 검색 (예: 유부, 새우)" aria-label="품목 검색">
@@ -185,9 +185,9 @@ function render(){renderTop();renderNB();renderCats();renderList();renderBar();r
 function renderRep(){const r=D.rep;if(!r||!r.cnt){$('#rep').innerHTML='';return}const d=r.prev?Math.round((r.tot-r.prev)/r.prev*100):null;
   $('#rep').innerHTML=`<h2>${r.m}월 우리 가게 구매</h2><div class="repc"><div><b>${won(r.tot)}</b><span class="sub">${r.cnt}건 주문${r.prev?` · 지난달 ${won(r.prev)}${d!==null?` (${d>=0?'+':''}${d}%)`:''}`:''}</span></div>${r.top.length?`<div class="sub">많이 주문한 품목 · ${r.top.map(x=>esc(x[0])+' '+x[1]).join(', ')}</div>`:''}</div>`}
 function renderTop(){
-  const dd=D.dd;$('#cutT').textContent='오후 '+(dd.cut>12?dd.cut-12:dd.cut)+'시';$('#earliest').textContent=label(dd.days[0]);
+  const dd=D.dd,free=dd.cut>=24;$('#cutT').innerHTML=free?'<b>오늘</b> 주문하면':'<b>오후 '+(dd.cut>12?dd.cut-12:dd.cut)+'시</b>까지 주문하면';$('#earliest').textContent=label(dd.days[0]);/* 마감시각 24 = 마감 없음 (밤 12시에 날짜만 넘어감) */
   const n=new Date(),m=dd.cut*60-(n.getHours()*60+n.getMinutes()),wd=n.getDay();
-  $('#left').textContent=(dd.shipToday&&m>0)?`마감까지 ${Math.floor(m/60)}시간 ${m%60}분`:((!dd.shipToday?(dd.hol===false?'오늘은 택배 발송 없음 · 다음 발송일로 접수':'오늘은 휴무 · 다음 영업일로 접수'):'오늘 마감 지남 · 위 날짜에 도착'));
+  $('#left').textContent=(free&&dd.shipToday)?'마감 시간 없음':(dd.shipToday&&m>0)?`마감까지 ${Math.floor(m/60)}시간 ${m%60}분`:((!dd.shipToday?(dd.hol===false?'오늘은 택배 발송 없음 · 다음 발송일로 접수':'오늘은 휴무 · 다음 영업일로 접수'):'오늘 마감 지남 · 위 날짜에 도착'));
 }
 function renderNB(){const ns=D.notices,un=ns.filter(n=>!n.read),b=$('#nb');if(!ns.length){b.style.display='none';return}
   b.style.display='';b.classList.toggle('new',!!un.length);b.innerHTML='<span class="nt"></span><span class="nx"></span><span class="sub">보기 ›</span>';
