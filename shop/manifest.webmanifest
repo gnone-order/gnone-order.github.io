@@ -1,7 +1,7 @@
 {
  "id": "/shop/",
- "name": "지앤원 소매 발주",
- "short_name": "지앤원 소매",
+ "name": "지앤원 식자재",
+ "short_name": "지앤원 식자재",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
