@@ -32,7 +32,7 @@ h2{font-size:16px;margin:18px 2px 8px}
 #login{max-width:360px;margin:60px auto;padding:0 20px}
 #login input{width:100%;font-size:18px;padding:13px;border:1px solid #ccc;border-radius:10px;margin:14px 0 0}
 #t{color:#888;font-size:12px;margin:14px 2px}
-nav{position:sticky;top:52px;z-index:2;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-bottom:1px solid #e3e5e8}
+nav{position:sticky;top:52px;z-index:2;display:grid;grid-template-columns:repeat(7,1fr);background:#fff;border-bottom:1px solid #e3e5e8}
 nav button{border:0;background:none;padding:12px 0;font-size:14px;color:#555;border-bottom:3px solid transparent}
 nav button.on{color:#0a7a4f;font-weight:700;border-bottom-color:#0a7a4f}
 .tb{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3e5e8;border-radius:12px;overflow:hidden;font-size:14px}
@@ -100,7 +100,7 @@ textarea{min-height:110px}
 </div>
 <div id="app" hidden>
   <header><b>지앤원 본사관리</b><span><button id="rf">새로 고침</button> <button id="out">잠금</button></span></header>
-  <nav><button data-tab="pay" class="on">입금</button><button data-tab="pick">출고</button><button data-tab="fee">수수료</button><button data-tab="stm">정산서</button><button data-tab="itm">품목</button><button data-tab="ntc">공지</button></nav>
+  <nav><button data-tab="pay" class="on">입금</button><button data-tab="pick">출고</button><button data-tab="fee">수수료</button><button data-tab="stm">정산서</button><button data-tab="itm">품목</button><button data-tab="ntc">공지</button><button data-tab="ret">소매</button></nav>
   <main>
     <div id="e"></div>
     <section id="s-pay">
@@ -111,7 +111,7 @@ textarea{min-height:110px}
       <div class="m">통장 입금(입금자명·금액)을 확인하고 누르세요. 확인하면 5분 안에 이카운트 주문서가 자동으로 만들어집니다.</div>
       <div id="okm" class="pcs okk noprint" hidden></div>
       <h2 id="h1">입금대기</h2><div id="w"></div>
-      <h2>입금확인한 주문 (오늘·전송 대기)</h2><div id="d"></div>
+      <h2>입금확인·소매 외상 주문 (오늘·전송 대기)</h2><div id="d"></div>
       <div id="t"></div>
     </section>
     <section id="s-pick" hidden>
@@ -175,6 +175,24 @@ textarea{min-height:110px}
       <div id="do"></div>
       <button class="pr noprint" id="dback">← 입금 화면으로</button>
     </section>
+    <section id="s-ret" hidden>
+      <div class="nf noprint" id="rv" style="margin-top:10px"><button data-r="mon" class="on">월말 정산</button><button data-r="prc">거래처별 단가</button></div>
+      <div id="r-mon">
+        <h2 class="noprint">정산 월 (주문일 기준)</h2><select id="rm" class="noprint"></select><button class="pr" data-print>🖨 인쇄</button>
+        <div id="rmo"></div>
+      </div>
+      <div id="r-prc" hidden>
+        <h2>거래처</h2><select id="rs"></select><div id="rsi" class="m"></div>
+        <div id="rpb" hidden>
+          <div class="m" style="margin-top:8px">단가(부가세 포함)를 넣은 품목만 그 거래처 앱에 보입니다. 칸을 비우면 안 보이고, 0을 넣으면 0원으로 주문받습니다. 바꾼 단가는 다음 주문부터 적용됩니다.</div>
+          <div class="nbar" style="margin-top:8px"><input type="text" id="rq" placeholder="품목 이름으로 찾기"></div>
+          <div class="nf" id="rf2"><button data-a="1" class="on">이 거래처 품목</button><button data-a="">전체 품목</button><span class="cnt" id="rc"></span></div>
+          <div id="rpl"></div>
+          <div id="rch" class="ech" hidden></div>
+          <button class="btn go" id="rsv">단가 저장</button>
+        </div>
+      </div>
+    </section>
     <section id="s-ntc" hidden>
       <h2>새 공지·DM</h2>
       <div class="kp"><label><input type="radio" name="nm" value="all" checked> 전체 매장 공지</label><label><input type="radio" name="nm" value="pick"> 매장 골라서 DM</label></div>
@@ -192,7 +210,7 @@ textarea{min-height:110px}
 <script>
 const API='https://script.google.com/macros/s/AKfycbz2RXey7uMWa5sD52vAaMXYc3i5SwEGrEvbnCm-vK3qA3gTUXH0nUQTTmhU5Bv3vVYX/exec';
 const $=i=>document.getElementById(i);
-const SECS=['pay','pick','fee','stm','itm','ntc','ord','adj','edt','dep'];
+const SECS=['ret','pay','pick','fee','stm','itm','ntc','ord','adj','edt','dep'];
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let K='',busy=false;try{LS.set('gn_admin',null)}catch(e){}
 const won=n=>Number(n).toLocaleString()+'원';
@@ -203,16 +221,18 @@ async function call(f,extra,post){
    :await fetch(API+'?f='+f+'&q='+encodeURIComponent(JSON.stringify(q))).then(r=>r.json());
   if(!r.ok)throw new Error(r.e||'오류');return r.r;
 }
-const STN=s=>{s=String(s);return /무모한\s*초밥/.test(s)?'무모한초밥 '+s.replace(/무모한\s*초밥/,'').replace(/[()]/g,'').trim():s.replace(/[()]/g,'').trim()};
+const STN=s=>{s=String(s);return /무모한\s*초밥/.test(s)?'무모한초밥 '+s.replace(/무모한\s*초밥/,'').replace(/[()]/g,'').trim():s.trim()};
 function card(o,btn){return '<div class="c"><div class="r"><span class="st">'+esc(STN(o.store))+'</span><span class="amt">'+won(o.tot)+'</span></div>'
- +'<div class="m">입금자명 <b>'+esc(o.payer)+'</b> · '+esc(o.no)+'<br>주문 '+esc(o.at)+' · 도착 '+esc(o.d)+'</div>'
+ +'<div class="m">'+(o.rt?'':'입금자명 <b>'+esc(o.payer)+'</b> · ')+esc(o.no)+'<br>주문 '+esc(o.at)+' · 도착 '+esc(o.d)+'</div>'
  +'<div class="m">'+esc(o.items.join(', '))+'</div>'+(o.memo?'<div class="p">요청: '+esc(o.memo)+'</div>':'')+btn(o)+'</div>'}
 function draw(r){
  $('h1').textContent='입금대기 ('+r.wait.length+'건)';
  $('w').innerHTML=r.wait.length?r.wait.map(o=>card(o,o=>(o.ed?'<div class="ed">✎ 본사 수정: '+esc(o.ed)+'</div>':'')+'<button class="btn go" data-no="'+esc(o.no)+'">입금확인</button><button class="btn un" data-edit="'+esc(o.no)+'">✎ 주문 수정</button>')).join(''):'<div class="empty">입금을 기다리는 주문이 없습니다.</div>';
  $('d').innerHTML=r.done.length?r.done.map(o=>card(o,o=>{
-   if(o.slip==='오류')return '<div class="m er">⚠ 이카운트 전송 오류: '+esc(o.note)+'</div>';
-   if(o.slip)return '<div class="m ok">✔ 이카운트 전송 완료 ('+esc(o.slip)+')</div>';
+   const rt=o.rt?'<span class="tag">소매 외상</span> ':'';
+   if(o.slip==='오류')return '<div class="m er">'+rt+'⚠ 이카운트 전송 오류: '+esc(o.note)+'</div>';
+   if(o.slip)return '<div class="m ok">'+rt+'✔ 이카운트 전송 완료 ('+esc(o.slip)+')</div>';
+   if(o.rt)return '<div class="m wt">'+rt+'⏳ 거래처 취소 시간 5분이 지나면 이카운트로 전송</div>';
    return '<div class="m wt">⏳ 이카운트 전송 대기 (5분 안)</div><button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>'})).join(''):'<div class="empty">없음</div>';
  $('t').textContent=r.now+' 기준 · 1분마다 자동 새로 고침';
  if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs');e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ 사무실 PC 자동전송 기록이 없습니다':(m<30?'✔ 사무실 PC 자동전송 정상 ('+(m<1?'방금':m+'분 전')+' 동작)':'⚠ 사무실 PC 자동전송이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · 대리님 PC를 확인해 주세요');if(m>=30){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(r.hol){e.className='pcs noprint off';e.textContent='🌙 휴무일 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}else if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}
@@ -233,15 +253,16 @@ const num=n=>Number(n).toLocaleString();
 async function init(){if(INIT)return INIT;INIT=await call('adminInit');
  $('pd').innerHTML=INIT.days.map(d=>'<option>'+d+'</option>').join('');
  const ms=[];const p=INIT.month.split('-').map(Number);for(let i=0;i<6;i++){const y=p[0]-(p[1]-i<=0?1:0),m=((p[1]-1-i)%12+12)%12+1;ms.push(y+'-'+String(m).padStart(2,'0'))}
- $('fm').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');$('sm').innerHTML=$('fm').innerHTML;
+ $('fm').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');$('rm').innerHTML=$('fm').innerHTML;$('sm').innerHTML=$('fm').innerHTML;
  $('ss').innerHTML='<option value="">전체 매장</option>'+INIT.stores.map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('');
  {const sb=INIT.sb||{},bs=[...new Set(INIT.stores.map(s=>sb[s]||'무모한초밥'))];$('stl').innerHTML=bs.map(b=>(bs.length>1?'<label style="flex-basis:100%;font-weight:800"><input type="checkbox" data-brand="'+esc(b)+'"> '+esc(b)+' 전체</label>':'')+INIT.stores.filter(s=>(sb[s]||'무모한초밥')===b).map(s=>'<label><input type="checkbox" value="'+esc(s)+'" data-b="'+esc(b)+'"> '+esc(STN(s))+'</label>').join('')).join('');$('stl').onchange=e=>{const x=e.target;if(x.dataset.brand)$('stl').querySelectorAll('input[data-b]').forEach(i=>{if(i.dataset.b===x.dataset.brand)i.checked=x.checked})}}
+ call('adminRStores').then(l=>{l=l.filter(s=>s.on);if(!l.length||$('stl').querySelector('[data-brand="소매처"]'))return;$('stl').insertAdjacentHTML('beforeend','<label style="flex-basis:100%;font-weight:800"><input type="checkbox" data-brand="소매처"> 소매처 전체 (전체 매장 공지에는 안 들어감)</label>'+l.map(s=>'<label><input type="checkbox" value="'+esc(s.n)+'" data-b="소매처"> '+esc(s.n)+'</label>').join(''))}).catch(()=>{});
  return INIT}
 async function loadPick(){$('po').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminPick',{d:$('pd').value});
  if(!r.n){$('po').innerHTML='<div class="empty">'+esc(r.d)+' 도착 출고할 주문이 없습니다.'+(r.wait?' (입금대기 '+r.wait+'건)':'')+'</div>';return}
- $('po').innerHTML='<h1 class="ponly">'+esc(r.d)+' 도착분 출고 합계</h1><div class="c"><div class="big">'+r.n+'건</div><div class="m">'+esc(r.d)+' 도착분 · 입금확인된 주문만'+(r.wait?' · <span class="wt">입금대기 '+r.wait+'건 제외</span>':'')+'</div></div>'
+ $('po').innerHTML='<h1 class="ponly">'+esc(r.d)+' 도착분 출고 합계</h1><div class="c"><div class="big">'+r.n+'건</div><div class="m">'+esc(r.d)+' 도착분 · 입금확인·소매 외상 주문'+(r.wait?' · <span class="wt">입금대기 '+r.wait+'건 제외</span>':'')+'</div></div>'
   +'<h2>품목별 합계</h2>'+tbl(['품명','수량(팩)'],r.sum.map(x=>[esc(x[0]),num(x[1])]))
-  +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(STN(s.store))+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+'<div class="inv noprint"><input inputmode="numeric" placeholder="송장번호" value="'+esc(s.inv||'')+'" data-nos="'+esc((s.nos||[]).join(','))+'"><button data-inv>'+(s.inv?'수정':'저장')+'</button></div>'+(s.inv?'<div class="m ponly">송장 '+esc(s.inv)+'</div>':'')+'</div>').join('')}
+  +'<h2>매장별</h2>'+r.by.map(s=>'<div class="c"><div class="st">'+esc(STN(s.store))+(s.rt!==undefined?' <span class="tag">소매 '+(/직/.test(s.rt)?'직배송':'택배')+'</span>':'')+'</div><div class="m">'+esc(s.items.join(', '))+'</div>'+(s.memo?'<div class="p">요청: '+esc(s.memo)+'</div>':'')+(/직/.test(s.rt||'')?'':'<div class="inv noprint"><input inputmode="numeric" placeholder="송장번호" value="'+esc(s.inv||'')+'" data-nos="'+esc((s.nos||[]).join(','))+'"><button data-inv>'+(s.inv?'수정':'저장')+'</button></div>')+(s.inv?'<div class="m ponly">송장 '+esc(s.inv)+'</div>':'')+'</div>').join('')}
 async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중…</div>';const m=$('fm').value;
  const [r,st]=await Promise.all([call('adminFee',{m:m}),call('adminStmt',{m:m,s:''}).catch(()=>null)]);
  const SH=s=>String(s).replace(/무모한\s*초밥/,'').replace(/[()]/g,'').trim()||String(s);
@@ -286,8 +307,8 @@ $('npg').addEventListener('click',e=>{const b=e.target.closest('button[data-p]')
 $('nf').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;NF=b.dataset.f;NP=1;NO=null;$('nf').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawN()});
 $('nq').addEventListener('input',()=>{NQ=$('nq').value.trim();NP=1;drawN()});
 async function loadN(){drawN(await call('adminNotices'))}
-async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else if(TAB==='ord')await loadOrd();else if(TAB==='adj')await loadAdj();else if(TAB==='edt')await loadEdt();else if(TAB==='dep')await loadDep();else await loadN()}catch(x){fail(x)}}
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));SECS.forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
+async function loadTab(){if(!K)return;$('e').textContent='';try{if(TAB==='pay')return load();await init();if(TAB==='pick')await loadPick();else if(TAB==='fee')await loadFee();else if(TAB==='stm')await loadStm();else if(TAB==='itm')await loadItm();else if(TAB==='ord')await loadOrd();else if(TAB==='adj')await loadAdj();else if(TAB==='edt')await loadEdt();else if(TAB==='dep')await loadDep();else if(TAB==='ret')await loadRet();else await loadN()}catch(x){fail(x)}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(TAB==='ret'&&!rLeave())return;TAB=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));SECS.forEach(t=>$('s-'+t).hidden=t!==TAB);loadTab()});
 document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>window.print());
 async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminStmt',{m:$('sm').value,s:$('ss').value});
  if(!r.stores.length){$('so').innerHTML='<div class="empty">'+esc(r.m)+' 입금확인된 주문이 없습니다.</div>';return}
@@ -409,7 +430,7 @@ $('ns').onclick=async()=>{const pick=document.querySelector('[name=nm]:checked')
  const b=$('ns');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=(pick?to.length+'개 매장에 DM':'전체 '+INIT.stores.length+'개 매장에 공지')+' · 한 번 더 누르면 보냄';return}
  b.disabled=true;b.textContent='보내는 중…';try{drawN(await call('adminSend',{t:t,b:bd,to:to},true));$('nt').value='';$('nb').value='';$('stl').querySelectorAll('input').forEach(x=>x.checked=false);b.textContent='보냈습니다 ✔'}catch(x){fail(x);b.textContent='보내기'}
  b.classList.remove('sure');b.disabled=false;setTimeout(()=>{if(b.textContent==='보냈습니다 ✔')b.textContent='보내기'},2500)};
-$('rf').onclick=()=>{INIT=null;loadTab()};
+$('rf').onclick=()=>{if(TAB==='ret'&&!rLeave())return;INIT=null;loadTab()};
 /* 일별 입금 내역 */
 function kday(o){const d=o?new Date(o):new Date(),k=new Date(d.getTime()+9*3600e3);return k.toISOString().slice(0,10)}
 function dAdd(d,n){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
@@ -435,7 +456,45 @@ async function loadDep(){const d=$('dd').value||kday();$('dd').value=d;$('do').i
  $('do').innerHTML=h;
  const rows=$('do').querySelectorAll('.tb');const ct=rows[rows.length-1];if(ct&&r.cal.length)[...ct.querySelectorAll('tr')].slice(1,1+r.cal.length).forEach((tr,i)=>{const c=r.cal[i];tr.classList.add('go2');if(c.d===r.d)tr.classList.add('cur');tr.onclick=()=>goDep(c.d)});
 }
-function lockNow(msg){K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
+/* 소매처: 월말 정산 · 거래처별 단가 */
+let RV='mon',RS=[],RP=null,RE={},RA=true,RQ='',RM=null;
+const rTag=(x,c)=>'<span class="tag'+(c?' '+c:'')+'">'+x+'</span>';
+$('rv').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||b.dataset.r===RV)return;if(!rLeave())return;RV=b.dataset.r;loadTab()});
+const rDirty=()=>Object.keys(RE).length;
+function rLeave(){if(!rDirty()||confirm('저장하지 않은 단가가 있습니다. 버리고 나갈까요?')){RE={};return true}return false}
+async function loadRet(){$('rv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.r===RV));$('r-mon').hidden=RV!=='mon';$('r-prc').hidden=RV!=='prc';
+ if(RV==='mon'){$('rmo').innerHTML='<div class="empty">불러오는 중…</div>';drawRM(await call('adminRMonth',{m:$('rm').value}));return}
+ const cur=$('rs').value;RS=await call('adminRStores');$('rs').innerHTML='<option value="">거래처 선택</option>'+RS.map(s=>'<option value="'+esc(s.c)+'">'+esc(s.n)+(s.on?'':' (주문 안 받음)')+'</option>').join('');$('rs').value=RS.some(s=>s.c===cur)?cur:'';await loadRP()}
+function drawRM(r){RM=r;const L=r.stores,ym=r.m.split('-'),left=L.filter(s=>!s.paid&&s.tot>0);
+ if(!L.length){$('rmo').innerHTML='<div class="empty">'+esc(r.m)+' 소매처 주문이 없습니다.</div>';return}
+ $('rmo').innerHTML='<h1 class="ponly">'+ym[0]+'년 '+Number(ym[1])+'월 소매처 월 합계</h1><div class="c row2"><div><div class="m">월 합계(부가세 포함)</div><div class="big">'+won(r.tot)+'</div></div><div><div class="m">아직 입금 안 된 금액</div><div class="big'+(left.length?' neg':'')+'">'+won(left.reduce((a,s)=>a+s.tot,0))+'</div><div class="m">'+left.length+'곳</div></div></div>'
+ +L.map((s,i)=>'<div class="c" data-i="'+i+'"><div class="r"><span class="st">'+esc(s.n)+'</span><span class="amt">'+won(s.tot)+'</span></div><div class="m">주문 '+s.cnt+'건 · 공급가액 '+won(s.sup)+' · 부가세 '+won(s.vat)+(s.adj?'<br>반품·조정 <span class="neg">'+won(s.adj)+'</span> 포함 · 이카운트에도 반품을 입력해야 금액이 맞습니다':'')+'</div>'
+  +(s.un?'<div class="m wt">⏳ 이카운트로 아직 안 넘어간 주문 '+s.un+'건</div>':'')
+  +(s.paid?'<div class="pcs okk">✔ '+esc(s.paid)+' 입금 완료 · '+won(s.pa)+'</div>'+(s.pa!==s.tot?'<div class="pcs bad">입금 완료로 표시한 뒤 합계가 '+won(s.tot-s.pa)+' 바뀌었습니다</div>':''):'')
+  +'<details class="noprint" style="margin-top:8px"><summary class="m">주문 보기</summary>'+tbl(['주문일','주문번호 · 품목','합계'],s.orders.map(o=>[esc(o.at),esc(o.no)+(o.un?' <span class="wt">미전송</span>':'')+'<span class="s">'+esc(o.items.join(', '))+' · 도착 '+esc(o.d.slice(5))+'</span>',num(o.tot)]))+'</details>'
+  +'<button class="btn noprint '+(s.paid?'un':'go')+'" data-rp="'+i+'">'+(s.paid?'입금 완료 되돌리기':'입금 완료')+'</button></div>').join('')
+ +'<div class="m noprint">주문일 기준이라 이카운트 전표일과 같은 달로 묶입니다. 월말에 주문해 다음 달에 도착한 것도 주문한 달에 들어갑니다. 반품·조정은 정산 반영일 기준입니다.</div>'}
+$('rmo').addEventListener('click',async e=>{const b=e.target.closest('button[data-rp]');if(!b)return;const s=RM.stores[+b.dataset.rp],on=!s.paid;$('e').textContent='';
+ if(!b.classList.contains('sure')){$('rmo').querySelectorAll('.sure').forEach(x=>{x.classList.remove('sure');x.textContent=RM.stores[+x.dataset.rp].paid?'입금 완료 되돌리기':'입금 완료'});b.classList.add('sure');b.textContent=(on?won(s.tot)+' 입금 완료':'입금 완료 되돌리기')+' · 한 번 더 누르면 저장';return}
+ b.disabled=true;b.textContent='저장 중…';try{drawRM(await call('adminRPaid',{c:s.c,m:RM.m,on:on,tot:s.tot},true))}catch(x){fail(x);b.classList.remove('sure');b.disabled=false;b.textContent=on?'입금 완료':'입금 완료 되돌리기'}});
+$('rm').onchange=()=>loadTab();
+async function loadRP(){const c=$('rs').value,s=RS.find(x=>x.c===c);RE={};RP=null;$('rpb').hidden=true;$('rsi').innerHTML=s?[esc(s.ship||'택배'),'품목 '+s.cnt+'개',s.on?'주문받는 중':'<span class="wt">주문 안 받음</span>',s.lg?'':'<span class="er">로그인 번호 없음</span>'].filter(String).join(' · '):'';if(!s)return;
+ const r=await call('adminRPrices',{c:c});if($('rs').value!==c)return;RP=r;$('rpb').hidden=false;drawRP()}
+$('rs').onfocus=()=>{$('rs').dataset.p=$('rs').value};
+$('rs').onchange=async()=>{if(!rLeave()){$('rs').value=RP?RP.c:'';return}$('e').textContent='';try{await loadRP()}catch(x){fail(x)}};
+const rNow=p=>p.id in RE?RE[p.id]:(p.pr==null?'':String(p.pr));
+function drawRP(){const q=nz(RQ),L=RP.items.filter(p=>(q?nz(p.n).includes(q):(!RA||p.pr!=null||p.id in RE)));$('rc').textContent=L.length+'개';
+ $('rpl').innerHTML=L.length?L.map(p=>'<div class="oq'+(p.id in RE?' ch':(p.pr!=null?' on':''))+'" style="grid-template-columns:1fr 110px"><div><div style="font-size:14.5px">'+esc(p.n)+(p.id===RP.au?' '+rTag('주문마다 1개 자동'):'')+(p.on?'':' <span class="wt">판매중지</span>')+'</div><div class="m">'+esc(p.s)+(p.tx?' · 과세':' · 면세')+'</div></div><input inputmode="numeric" data-id="'+esc(p.id)+'" value="'+esc(rNow(p))+'" placeholder="안 보임" aria-label="'+esc(p.n)+' 단가"></div>').join(''):'<div class="empty">찾는 품목이 없습니다.</div>';rCh()}
+function rCh(){const k=Object.keys(RE),b=$('rsv');b.classList.remove('sure');b.textContent='단가 저장';b.disabled=!k.length;$('rch').hidden=!k.length;
+ $('rch').innerHTML='바뀌는 단가: '+k.map(id=>{const p=RP.items.find(x=>x.id===id),f=v=>v===''||v==null?'안 보임':num(v)+'원';return esc(p.n)+' '+f(p.pr)+' → '+f(RE[id])}).join(', ')}
+$('rpl').addEventListener('input',e=>{const i=e.target.closest('input[data-id]');if(!i)return;const p=RP.items.find(x=>x.id===i.dataset.id),v=i.value.replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'');if(v===(p.pr==null?'':String(p.pr)))delete RE[p.id];else RE[p.id]=v;i.closest('.oq').className='oq'+(p.id in RE?' ch':(p.pr!=null?' on':''));rCh()});
+$('rq').addEventListener('input',()=>{RQ=$('rq').value;if(RP)drawRP()});
+$('rf2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RA=!!b.dataset.a;$('rf2').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(RP)drawRP()});
+$('rsv').onclick=async()=>{const b=$('rsv'),k=Object.keys(RE),s=RS.find(x=>x.c===RP.c);$('e').textContent='';
+ if(RP.au&&RE[RP.au]===''){$('e').textContent='주문마다 자동으로 붙는 품목이라 단가를 비울 수 없습니다.';return}
+ if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=s.n+' '+k.length+'개 · 한 번 더 누르면 저장';return}
+ b.disabled=true;b.textContent='저장 중…';try{const r=await call('adminRSet',{c:RP.c,items:k.map(id=>[id,RE[id]])},true);RP=r;RE={};s.cnt=r.items.filter(p=>p.pr!=null).length;$('rsi').innerHTML=$('rsi').innerHTML.replace(/품목 \d+개/,'품목 '+s.cnt+'개');drawRP();b.textContent='✔ 저장했습니다'}catch(x){fail(x);b.classList.remove('sure');b.disabled=false;b.textContent='단가 저장'}};
+function lockNow(msg){RE={};RP=null;K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
 $('out').onclick=()=>lockNow('');
 let LAST=Date.now();['click','keydown','touchstart','wheel','mousemove','input'].forEach(t=>document.addEventListener(t,()=>{if(K)LAST=Date.now()},{passive:true,capture:true}));
 function idleCheck(){if(K&&Date.now()-LAST>5*60000)lockNow('5분 동안 사용하지 않아 잠겼습니다. 비밀번호를 다시 입력해 주세요.')}
