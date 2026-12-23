@@ -25,6 +25,7 @@ h2{font-size:16px;margin:18px 2px 8px}
 .p{background:#fff8e1;border-radius:8px;padding:6px 8px;margin-top:7px;font-size:14px}
 .btn{display:block;width:100%;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:700;margin-top:10px}
 .go{background:#00a86b;color:#fff}.go.sure{background:#d9480f}
+.un.dl{color:#c62828}.dl[hidden]{display:none}.dlc{background:#fdecea;border-radius:10px;padding:11px 12px;margin-top:10px;font-size:14px;line-height:1.5}.dly{background:#c62828;color:#fff}
 .un{background:#eceef0;color:#333;font-weight:500}.un.sure{background:#d9480f;color:#fff}
 .ok{color:#0a7a4f}.wt{color:#b26a00}.er{color:#c62828}
 .empty{color:#888;padding:14px 4px}
@@ -229,8 +230,10 @@ function card(o,btn){return '<div class="c"><div class="r"><span class="st">'+es
 /* 주문한 지 5분 10초(거래처 취소 시간)가 지났는지. 서버 시각과 한국 시각 'M/d HH:mm' 비교 */
 function waited(at,srv){const m=/^(\d+)\/(\d+) (\d+):(\d+)/.exec(String(at));if(!m||!srv)return false;const y=new Date(srv+324e5).getUTCFullYear();let t=Date.UTC(y,m[1]-1,+m[2],m[3]-9,+m[4]);if(t>srv+864e5)t=Date.UTC(y-1,m[1]-1,+m[2],m[3]-9,+m[4]);return srv-t>=37e4}
 function draw(r){
+ const dop=document.querySelector('#w .dlc:not([hidden])'),dno=dop&&dop.dataset.dlc;
  $('h1').textContent='입금대기 ('+r.wait.length+'건)';
- $('w').innerHTML=r.wait.length?r.wait.map(o=>card(o,o=>(o.ed?'<div class="ed">✎ 본사 수정: '+esc(o.ed)+'</div>':'')+'<button class="btn go" data-no="'+esc(o.no)+'">입금확인</button><button class="btn un" data-edit="'+esc(o.no)+'">✎ 주문 수정</button>')).join(''):'<div class="empty">입금을 기다리는 주문이 없습니다.</div>';
+ $('w').innerHTML=r.wait.length?r.wait.map(o=>card(o,o=>(o.ed?'<div class="ed">✎ 본사 수정: '+esc(o.ed)+'</div>':'')+'<button class="btn go" data-no="'+esc(o.no)+'">입금확인</button><button class="btn un" data-edit="'+esc(o.no)+'">✎ 주문 수정</button><button class="btn un dl" data-del="'+esc(o.no)+'">🗑 주문 삭제</button><div class="dlc" data-dlc="'+esc(o.no)+'" data-tot="'+o.tot+'" hidden><b>'+esc(STN(o.store))+' · '+won(o.tot)+'</b><br>이 주문을 삭제할까요? 점주앱에는 \'취소\'로 보이고, 여기서 되돌릴 수 없습니다.<div class="row2"><button class="btn un" data-delno="1">그만두기</button><button class="btn dly" data-delok="'+esc(o.no)+'">삭제하기</button></div></div>')).join(''):'<div class="empty">입금을 기다리는 주문이 없습니다.</div>';
+ if(dno){const x=[...document.querySelectorAll('#w .dlc')].find(x=>x.dataset.dlc===dno);if(x){x.hidden=false;x.closest('.c').querySelector('[data-del]').hidden=true}}
  $('d').innerHTML=r.done.length?r.done.map(o=>card(o,o=>{
    const rt=o.rt?'<span class="tag">소매 외상</span> ':'';
    if(o.slip==='오류')return '<div class="m er">'+rt+'⚠ 이카운트 전송 오류: '+esc(o.note)+'</div>';
@@ -422,7 +425,7 @@ $('el').addEventListener('input',e=>{const i=e.target.closest('input[data-id]');
 ['ememo','ed','ewho'].forEach(k=>$(k).addEventListener('input',()=>{eReset();eCalc()}));
 $('eback').onclick=()=>document.querySelector('[data-tab=pay]').click();
 $('esend').onclick=async()=>{const b=$('esend'),c=eCalc(),who=$('ewho').value.trim();$('e').textContent='';
- if(!c.n){$('e').textContent='품목을 모두 뺄 수는 없습니다. 주문을 없애려면 점주앱에서 취소하거나 시트에서 상태를 취소로 바꿔 주세요.';return}
+ if(!c.n){$('e').textContent='품목을 모두 뺄 수는 없습니다. 주문을 없애려면 입금 화면의 주문 삭제 버튼을 눌러 주세요.';return}
  if(!c.ch.length){$('e').textContent='바뀐 내용이 없습니다.';return}if(!$('ed').value){$('e').textContent='도착일을 골라 주세요.';return}if(!who){$('e').textContent='처리자 이름을 적어 주세요.';return}
  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='변경 '+c.ch.length+'건 · '+won(c.t)+' · 한 번 더 누르면 저장';return}
  b.disabled=true;b.textContent='저장 중…';LS.set('gn_adj_who',who);
@@ -539,6 +542,11 @@ function idleCheck(){if(K&&Date.now()-LAST>5*60000)lockNow('5분 동안 사용�
 setInterval(idleCheck,15000);
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.edit){goEdt(b.dataset.edit);return}
+ if(b.dataset.del){document.querySelectorAll('#w .dlc').forEach(x=>{x.hidden=x.dataset.dlc!==b.dataset.del;x.closest('.c').querySelector('[data-del]').hidden=!x.hidden});return}
+ if(b.dataset.delno){const x=b.closest('.dlc');x.hidden=true;x.closest('.c').querySelector('[data-del]').hidden=false;return}
+ if(b.dataset.delok){const x=b.closest('.dlc'),nm=x.querySelector('b').textContent;busy=true;$('e').textContent='';x.querySelectorAll('button').forEach(y=>y.disabled=true);b.textContent='삭제하는 중…';
+  try{const r=await call('adminCancel',{no:b.dataset.delok,tot:Number(x.dataset.tot)},true);draw(r.list);const m=$('okm');m.hidden=false;m.textContent='✔ '+nm+' 주문('+r.no+')을 삭제했습니다 · 시트에는 \'취소\'로 남아 있습니다';clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,10000)}
+  catch(y){fail(y);x.querySelectorAll('button').forEach(z=>z.disabled=false);b.textContent='삭제하기'}busy=false;if(!b.isConnected)load();return}
  const no=b.dataset.no,un=b.dataset.undo;if(!no&&!un)return;
  if(!b.classList.contains('sure')){document.querySelectorAll('#s-pay .sure').forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.no?'입금확인':'입금확인 되돌리기'});b.classList.add('sure');b.textContent=no?'한 번 더 누르면 입금확인':'한 번 더 누르면 되돌리기';return}
  b.disabled=true;b.textContent='처리 중…';busy=true;
