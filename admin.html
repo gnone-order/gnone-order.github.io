@@ -130,8 +130,20 @@ textarea{min-height:110px}
       <div id="so"></div>
     </section>
     <section id="s-itm" hidden>
+      <div class="nf" id="iv"><button data-i="fr" class="on">무모한초밥</button><button data-i="ret">소매처</button></div>
+      <div id="i-ret" hidden>
+        <div class="m">준비중으로 바꾸면 그 품목을 쓰는 모든 소매처 앱에서 바로 '준비중'으로 보이고 담을 수 없습니다. 다시 누르면 판매중으로 돌아갑니다.</div>
+        <select id="is" aria-label="소매처 업체" style="margin-top:8px"></select><div id="isi" class="m"></div>
+        <div id="ipb" hidden>
+          <div class="nbar" style="margin-top:8px"><input type="text" id="iq" placeholder="품목 이름으로 찾기"><span class="m" id="ic" style="white-space:nowrap"></span></div>
+          <div id="ipl"></div>
+          <div class="m" style="margin-top:8px">이 업체 앱에 넣어 둔 품목과 단가(부가세 포함)입니다. 단가는 소매 → 거래처별 단가에서 고칩니다.</div>
+        </div>
+      </div>
+      <div id="i-fr">
       <div class="m">준비중으로 바꾸면 점주앱에서 바로 '준비중'으로 보이고 담을 수 없습니다. 다시 누르면 판매중으로 돌아갑니다.</div>
       <div id="io"></div>
+      </div>
     </section>
     <section id="s-ord" hidden>
       <h2>대리주문 · 전화·카톡으로 받은 주문</h2>
@@ -328,7 +340,24 @@ async function loadStm(){$('so').innerHTML='<div class="empty">불러오는 중�
  $('so').innerHTML=r.stores.map(s=>'<div class="st2"><h1 class="ponly">'+ym[0]+'년 '+Number(ym[1])+'월 거래 명세서</h1><div class="c"><div class="r"><span class="st">'+esc(STN(s.store))+'</span><span class="amt">'+won(s.tot)+'</span></div><div class="m">'+(s.biz?'사업자번호 '+esc(s.biz.replace(/^(\d{3})(\d{2})(\d{5})$/,'$1-$2-$3'))+' · ':'')+ym[0]+'년 '+Number(ym[1])+'월 도착분 · '+s.orders.length+'건</div></div>'
   +tbl(['도착일','주문번호','품목','공급가액','부가세','합계'],s.orders.map(o=>[esc(o.d.slice(5)),esc(o.no),esc(o.items.join(', ')),num(o.sup),num(o.vat),num(o.tot)]),['합계','','',num(s.sup),num(s.vat),num(s.tot)])
   +'<div class="m ponly" style="margin-top:10px">공급자 : (주)지앤원 · 신한은행 140-007-334740</div></div>').join('')}
-async function loadItm(){drawItm(await call('adminItems'))}
+/* 품목 탭: 무모한초밥 | 소매처(업체별 품목·단가, 준비중/판매중은 모든 소매처 공통). 단가는 로그인 뒤 서버에서 받아 온 것만 보임.
+   품목·단가는 adminRPrices, 준비중 여부는 거래처 앱과 같은 목록(adminRBoot)에서 읽음 */
+let IV='fr',IS=[],IP=null;
+async function loadItm(){$('iv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.i===IV));$('i-fr').hidden=IV!=='fr';$('i-ret').hidden=IV!=='ret';
+ if(IV==='ret')return loadIS();drawItm(await call('adminItems'))}
+async function loadIS(){const cur=$('is').value;if(!IS.length)$('isi').textContent='불러오는 중…';IS=await call('adminRStores');
+ $('is').innerHTML='<option value="">업체 선택 ('+IS.length+'곳)</option>'+IS.map(s=>'<option value="'+esc(s.c)+'">'+esc(s.n)+(s.on?'':' (주문 안 받음)')+'</option>').join('');$('is').value=IS.some(s=>s.c===cur)?cur:'';await loadIP()}
+async function loadIP(){const c=$('is').value,s=IS.find(x=>x.c===c);IP=null;$('ipb').hidden=true;$('ipl').innerHTML='';$('isi').innerHTML=s?'불러오는 중…':'';if(!s)return;
+ let r;try{const [a,b]=await Promise.all([call('adminRPrices',{c:c}),call('adminRBoot',{c:s.lg})]),C={};b.catalog.forEach(p=>C[p.id]=p);r=a;r.items.forEach(p=>{const x=C[p.id];p.v=!x?'':x.wk&&x.wk.x?'wk':x.so?'준비중':'Y'})}catch(x){if($('is').value===c)$('isi').innerHTML='';throw x}
+ if(!K||$('is').value!==c)return;IP=r;$('isi').innerHTML=[esc(s.ship||'택배'),'품목 '+r.items.filter(p=>p.pr!=null).length+'개',s.on?'주문받는 중':'<span class="wt">주문 안 받음</span>'].join(' · ');$('ipb').hidden=false;drawIP()}
+function drawIP(){const q=nz($('iq').value),A=IP.items.filter(p=>p.pr!=null),L=A.filter(p=>!q||nz(p.n).includes(q)),z=A.filter(p=>p.v==='준비중').length;$('ic').textContent=L.length+'개'+(z?' · 준비중 '+z:'');
+ const tg=p=>p.id===IP.au?'<span class="m">주문마다 1개 자동</span>':!p.on?'<button class="tg off" disabled>판매중지</button>':p.v==='wk'?'<span class="m">배송 날짜 정하는 중</span>':!p.v?'':'<button class="tg '+(p.v==='준비중'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='준비중'?'Y':'준비중')+'">'+(p.v==='준비중'?'준비중':'판매중')+'</button>';
+ $('ipl').innerHTML=L.length?L.map(p=>'<div class="it"><div><div class="n">'+esc(p.n)+'</div><div class="ip">'+[p.s,p.tx?'과세':'면세',num(p.pr)+'원'].filter(String).map(esc).join(' · ')+'</div></div>'+tg(p)+'</div>').join(''):'<div class="empty">'+(q?'찾는 품목이 없습니다.':'이 업체에 넣어 둔 품목이 없습니다.')+'</div>'}
+$('ipl').addEventListener('click',async e=>{const b=e.target.closest('.tg[data-id]');if(!b||!IP)return;const R=IP,p=R.items.find(x=>x.id===b.dataset.id),v=b.dataset.v;$('e').textContent='';b.disabled=true;b.textContent='바꾸는 중…';
+ try{await call('adminSetItem',{id:p.id,v:v});p.v=v;if(IP===R)drawIP()}catch(x){fail(x);if(K&&IP===R)loadIP().catch(fail)}});
+$('iv').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||b.dataset.i===IV)return;IV=b.dataset.i;loadTab()});
+$('is').onchange=async()=>{$('iq').value='';$('e').textContent='';try{await loadIP()}catch(x){fail(x)}};
+$('iq').addEventListener('input',()=>{if(IP)drawIP()});
 function drawItm(l){$('io').innerHTML=l.map(p=>'<div class="it"><div><div class="n">'+(p.b&&p.b!=='무모한초밥'?'<span class="wt">'+esc(p.b)+'</span> ':'')+esc(p.n)+'</div><div class="ip">'+esc(p.c)+' · '+num(p.pr)+'원</div></div>'+(p.v==='N'?'<button class="tg off" disabled>판매중지</button>':'<button class="tg '+(p.v==='준비중'?'so':'on')+'" data-id="'+esc(p.id)+'" data-v="'+(p.v==='준비중'?'Y':'준비중')+'">'+(p.v==='준비중'?'준비중':'판매중')+'</button>')+'</div>').join('')}
 $('io').addEventListener('click',async e=>{const b=e.target.closest('.tg[data-id]');if(!b)return;b.disabled=true;b.textContent='바꾸는 중…';try{drawItm(await call('adminSetItem',{id:b.dataset.id,v:b.dataset.v}))}catch(x){fail(x);loadItm()}});
 $('po').addEventListener('click',async e=>{const b=e.target.closest('[data-inv]');if(!b)return;const i=b.previousElementSibling;b.disabled=true;b.textContent='저장 중…';try{await call('adminSetInv',{nos:i.dataset.nos.split(','),inv:i.value.trim()});b.textContent='✔ 저장됨';toast2('송장번호를 저장했습니다 · 점주앱에 배송조회가 표시됩니다')}catch(x){fail(x);b.textContent='저장'}b.disabled=false});
@@ -535,7 +564,7 @@ $('rsv').onclick=async()=>{const b=$('rsv'),k=Object.keys(RE),s=RS.find(x=>x.c==
  if(RP.au&&RE[RP.au]===''){$('e').textContent='주문마다 자동으로 붙는 품목이라 단가를 비울 수 없습니다.';return}
  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=s.n+' '+k.length+'개 · 한 번 더 누르면 저장';return}
  b.disabled=true;b.textContent='저장 중…';try{const r=await call('adminRSet',{c:RP.c,items:k.map(id=>[id,RE[id]])},true);RP=r;RE={};s.cnt=r.items.filter(p=>p.pr!=null).length;$('rsi').innerHTML=$('rsi').innerHTML.replace(/품목 \d+개/,'품목 '+s.cnt+'개');drawRP();b.textContent='✔ 저장했습니다'}catch(x){fail(x);b.classList.remove('sure');b.disabled=false;b.textContent='단가 저장'}};
-function lockNow(msg){RE={};RP=null;K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
+function lockNow(msg){RE={};RP=null;IP=null;IS=[];$('is').innerHTML='';$('ipl').innerHTML='';$('ipb').hidden=true;$('isi').innerHTML='';K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
 $('out').onclick=()=>lockNow('');
 let LAST=Date.now();['click','keydown','touchstart','wheel','mousemove','input'].forEach(t=>document.addEventListener(t,()=>{if(K)LAST=Date.now()},{passive:true,capture:true}));
 function idleCheck(){if(K&&Date.now()-LAST>5*60000)lockNow('5분 동안 사용하지 않아 잠겼습니다. 비밀번호를 다시 입력해 주세요.')}
