@@ -252,11 +252,11 @@ function draw(r){
    if(o.slip)return '<div class="m ok">'+rt+'✔ 이카운트 전송 완료 ('+esc(o.slip)+')</div>';
    const tst=/본사테스트/.test(String(o.store).replace(/\s/g,''));
    if(tst)return '<div class="m">'+rt+'시험 주문 · 이카운트로 보내지 않음</div>'+(o.rt?'':'<button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>');
-   if(o.wk){const D=o.d.split('-').map(Number),w=D[1]+'월 '+D[2]+'일('+'일월화수목금토'[new Date(D[0],D[1]-1,D[2]).getDay()]+')';return r.srv<o.rel?'<div class="m">'+rt+'📅 '+w+' 아침 6시에 도착일 날짜 전표로 이카운트 전송</div>':(r.srv-o.rel>3*36e5?'<div class="m er">'+rt+'⚠ 아직 이카운트로 안 넘어갔습니다 · 사무실 PC가 켜져 있는지 확인해 주세요</div>':'<div class="m wt">'+rt+'⏳ 이카운트 전송 대기 · 사무실 PC가 켜지면 '+w+' 전표로 전송</div>')}
+   if(o.wk){const D=o.d.split('-').map(Number),w=D[1]+'월 '+D[2]+'일('+'일월화수목금토'[new Date(D[0],D[1]-1,D[2]).getDay()]+')';return r.srv<o.rel?'<div class="m">'+rt+'📅 '+w+' 아침 6시에 도착일 날짜 전표로 이카운트 전송</div>':(r.srv-o.rel>3*36e5?'<div class="m er">'+rt+'⚠ 아직 이카운트로 안 넘어갔습니다 · '+(r.by==='cloud'?'위쪽 자동전송 상태를 확인해 주세요':'사무실 PC가 켜져 있는지 확인해 주세요')+'</div>':'<div class="m wt">'+rt+'⏳ 이카운트 전송 대기 · '+(r.by==='cloud'?'몇 분 안에 ':'사무실 PC가 켜지면 ')+w+' 전표로 전송</div>')}
    if(o.rt)return '<div class="m wt">'+rt+(waited(o.at,r.srv)?'⏳ 취소 시간 지남 · 이카운트 전송 대기 (5분 안)':'⏳ 거래처 취소 시간 5분이 지나면 이카운트로 전송')+'</div>';
    return '<div class="m wt">⏳ 이카운트 전송 대기 (5분 안)</div><button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>'})).join(''):'<div class="empty">없음</div>';
  $('t').textContent=r.now+' 기준 · 1분마다 자동 새로 고침';
- if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs');e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ 사무실 PC 자동전송 기록이 없습니다':(m<30?'✔ 사무실 PC 자동전송 정상 ('+(m<1?'방금':m+'분 전')+' 동작)':'⚠ 사무실 PC 자동전송이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · 대리님 PC를 확인해 주세요');if(m>=30){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(r.hol){e.className='pcs noprint off';e.textContent='🌙 휴무일 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}else if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}
+ if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs'),cl=r.by==='cloud',nm=cl?'이카운트 자동전송':'사무실 PC 자동전송';e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ '+nm+' 기록이 없습니다':(m<30?'✔ '+nm+' 정상 ('+(m<1?'방금':m+'분 전')+' 동작)'+(cl?' · 밤과 휴일에도 넘어갑니다':''):'⚠ '+nm+'이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · '+(cl?'주문은 남아 있고 다시 돌면 넘어갑니다 · 조정우 차장에게 알려 주세요':'사무실 PC를 확인해 주세요'));if(m>=30&&!cl){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(r.hol){e.className='pcs noprint off';e.textContent='🌙 휴무일 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}else if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}
 }
 function fail(x){
  const m=x.message||String(x);
@@ -525,7 +525,7 @@ let WE=null,WB='';
 const wD=s=>{const [a,b,c]=s.slice(0,10).split('-').map(Number);return b+'월 '+c+'일('+'일월화수목금토'[new Date(a,b-1,c).getDay()]+')'},wT=s=>{const [h,m]=s.slice(11).split(':').map(Number);return(h<12?'오전 ':'오후 ')+(h%12||12)+'시'+(m?' '+m+'분':'')};
 const wBx=(o,q)=>o.bq>1&&q?Math.floor(q/o.bq)+'박스'+(q%o.bq?' + '+q%o.bq+o.u:''):'';
 /* 이카운트 전송 상태 */
-const weSl=w=>'<div class="m">이카운트: '+(w.ew&&WE.now<w.rel?wD(w.rel)+' '+wT(w.rel)+'에 도착일 날짜 전표로 '+w.ew+'건 전송 예정':'전송 '+w.es+'건'+(w.ew?' · <span class="wt">대기 '+w.ew+'건 (사무실 PC가 켜지면 전송)</span>':''))+(w.ee?' · <span class="er">오류 '+w.ee+'건 ('+esc(w.by.filter(x=>x.er).map(x=>x.n).join(', '))+')</span>':'')+'</div>';
+const weSl=w=>'<div class="m">이카운트: '+(w.ew&&WE.now<w.rel?wD(w.rel)+' '+wT(w.rel)+'에 도착일 날짜 전표로 '+w.ew+'건 전송 예정':'전송 '+w.es+'건'+(w.ew?' · <span class="wt">대기 '+w.ew+'건 (차례대로 자동 전송)</span>':''))+(w.ee?' · <span class="er">오류 '+w.ee+'건 ('+esc(w.by.filter(x=>x.er).map(x=>x.n).join(', '))+')</span>':'')+'</div>';
 function drawWE(msg){const o=WE.items[0],day=WE.now.slice(0,10);if(!o){$('weo').innerHTML='<div class="empty">매주 모아 배송하는 품목이 없습니다.</div>';return}
  if(o.bad){$('weo').innerHTML='<div class="pcs bad">품목 탭의 주간배송 칸이 잘못 적혀 있어 '+esc(o.n)+' 주문을 막아 두었습니다. 예: 화10&gt;금</div>';return}
  const up=o.weeks.filter(w=>w.b>=day||(!w.off&&!w.ask&&w.d>=day)),first=up.find(w=>w.st==='done'||w.st==='settle')||up.find(w=>w.st==='open')||up[0];if(!WB||!o.weeks.some(w=>w.b===WB))WB=first.b;
