@@ -44,7 +44,6 @@ select,input[type=search],textarea{font-size:16px;border:1px solid var(--line);b
 .step.on{border-color:var(--em)}.step.on input{color:var(--emd)}
 h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
 .hist{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
-.sent{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--pink)}.sent.ok{background:var(--em);color:#fff}
 .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 .bar>div{max-width:560px;margin:0 auto;display:flex;gap:8px;align-items:center}
 .bar .sum{flex:1;line-height:1.25}.bar .sum b{font-size:20px;font-weight:900;display:block}
@@ -64,8 +63,6 @@ h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
 .done{text-align:center;padding:6px 0}
 .ok{width:72px;height:72px;border-radius:50%;background:var(--em);color:#fff;font-size:40px;line-height:72px;margin:0 auto 12px;font-weight:900}
 .no{font-size:24px;font-weight:900;margin:4px 0}
-.kakao{background:#fee500;border-color:#fee500;color:#191600;width:100%;min-height:56px;font-size:18px}
-.pick{display:grid;gap:8px;margin-top:8px}.pick button{text-align:left;min-height:52px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;display:none;z-index:10;max-width:90vw}
 .lg{height:44px;width:auto;background:#fff;border-radius:10px;padding:2px;flex:none}
 
@@ -179,7 +176,7 @@ function renderList(){
    ${p.so?'<span class="sold">준비중</span>':`<div class="qc"><div class="step${n?' on':''}"><button data-d="-1" aria-label="빼기">−</button><input inputmode="numeric" value="${n}" aria-label="${esc(p.n)} 수량"><button data-d="1" aria-label="더하기">+</button></div>${p.bq>1?`<button class="pb" data-d="${p.bq}" aria-label="1박스(${p.bq}${esc(p.u)}) 담기">+1박스</button>`:''}</div>`}</div>`}).join('')
    :`<p class="sub" style="padding:20px 0">${cat==='즐겨찾기'?'자주 시키는 품목의 ★를 눌러 두면 여기에 모입니다.':'찾는 품목이 없습니다.'}</p>`;
 }
-function renderBar(){const it=items(),t=totals(it);let mn=0;try{mn=Number(D&&D.min)||0}catch(e){}const short=mn>0&&t.all<mn;const sf=shipFee(t),sm=shipMsg(t);$('#cnt').textContent=it.length?(short?`${won(mn-t.all)} 더 담으면 주문 가능`:(sm?`${it.length}개 품목 · ${sm}`:`${it.length}개 품목 · 부가세 포함`)):(mn>0?`최소 주문금액 ${won(mn)}`:(shipSp()?(shipSp().fee>0?`${won(shipSp().free)} 이상 ${shipSp().jeju>0?'기본 ':''}택배비 무료`:'')+(shipSp().jeju>0?`${shipSp().fee>0?' · ':''}제주 추가 ${won(shipSp().jeju)}`:''):'담은 품목 없음'));$('#tot').textContent=won(t.all);$('#go').disabled=!it.length||short;$('#cv').textContent=it.length||'';$('#cartBtn').disabled=!it.length}
+function renderBar(){const it=items(),t=totals(it);let mn=0;try{mn=Number(D&&D.min)||0}catch(e){}const short=mn>0&&t.all<mn,sm=shipMsg(t);$('#cnt').textContent=it.length?(short?`${won(mn-t.all)} 더 담으면 주문 가능`:(sm?`${it.length}개 품목 · ${sm}`:`${it.length}개 품목 · 부가세 포함`)):(mn>0?`최소 주문금액 ${won(mn)}`:(shipSp()?(shipSp().fee>0?`${won(shipSp().free)} 이상 ${shipSp().jeju>0?'기본 ':''}택배비 무료`:'')+(shipSp().jeju>0?`${shipSp().fee>0?' · ':''}제주 추가 ${won(shipSp().jeju)}`:''):'담은 품목 없음'));$('#tot').textContent=won(t.all);$('#go').disabled=!it.length||short;$('#cv').textContent=it.length||'';$('#cartBtn').disabled=!it.length}
 function openCart(){const it=items();if(!it.length)return;const t=totals(it),mn=Number(D&&D.min)||0,short=mn>0&&t.all<mn;
   sh.innerHTML=`<h3 id="shT">🛒 장바구니 · ${it.length}개 품목</h3>${it.map(i=>{const p=P[i.id];return `<div class="ci" data-c="${esc(i.id)}"><div><div class="nm">${esc(p.n)}</div><div class="pr">${won(p.pr)} × ${i.q}${esc(p.u)} = <b>${won(i.q*p.pr)}</b></div></div><div class="cq"><button data-d="-1" aria-label="빼기">−</button><span>${i.q}</span><button data-d="1" aria-label="더하기">+</button></div><button class="cdel" data-d="0">삭제</button></div>`}).join('')}
    ${shipRow(t)?`<div style="margin-top:8px">${shipRow(t)}</div>`:''}<div class="row big" style="margin-top:8px"><span>합계 (부가세 포함)</span><span>${won(t.all+shipFee(t))}</span></div>${shipNote(t)}${short?`<div class="warn">${won(mn-t.all)} 더 담으면 주문할 수 있습니다 (최소 ${won(mn)})</div>`:''}

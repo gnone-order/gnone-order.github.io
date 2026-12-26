@@ -57,7 +57,7 @@ textarea{min-height:110px}
 .st2{page-break-after:always}.st2:last-child{page-break-after:auto}
 .pr{background:#fff;border:1px solid #0a7a4f;color:#0a7a4f;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;margin-top:10px;width:100%}
 .ponly{display:none}
-.al{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #eef0f2;font-size:14px}.al input{font-size:16px;padding:7px;border:1px solid #ccc;border-radius:8px;width:100%;text-align:right}.al.pz{grid-template-columns:1fr 70px 70px 90px}.ah{color:#888;font-size:12px;border-bottom:0;padding-bottom:0}
+.al{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #eef0f2;font-size:14px}.al input{font-size:16px;padding:7px;border:1px solid #ccc;border-radius:8px;width:100%;text-align:right}.al.ah{color:#888;font-size:12px;border-bottom:0;padding-bottom:0}
 .ed{background:#eef4ff;color:#2a4a8a;border-radius:8px;padding:6px 8px;margin-top:7px;font-size:13px}.oq .oo{color:#2a4a8a;font-size:12.5px}.oq.ch{border-color:#2a6ad9;background:#f3f7ff}.ech{background:#f3f7ff;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px;color:#2a4a8a}
 .aj{background:#f7f8f9;border-radius:8px;padding:8px 10px;margin-top:7px;font-size:13.5px}.aj .r button{border:0;border-radius:8px;padding:6px 10px;font-size:13px;background:#eceef0}.neg{color:#c62828}
 .nbar{display:flex;gap:6px;align-items:center;margin:4px 0 8px}.nbar input{flex:1;font-size:15px;padding:9px 11px;border:1px solid #ccc;border-radius:10px}
@@ -480,7 +480,7 @@ function goDep(d){TAB='dep';document.querySelectorAll('nav button').forEach(x=>x
 $('pxd').onclick=()=>goDep();$('dback').onclick=()=>document.querySelector('[data-tab=pay]').click();
 $('dd').onchange=()=>{if($('dd').value)loadTab()};$('dprev').onclick=()=>goDep(dAdd($('dd').value||kday(),-1));$('dnext').onclick=()=>goDep(dAdd($('dd').value||kday(),1));$('dtoday').onclick=()=>goDep(kday());
 async function loadDep(){const d=$('dd').value||kday();$('dd').value=d;$('do').innerHTML='<div class="empty">불러오는 중…</div>';const r=await call('adminPayDay',{d:d});if(r.d!==$('dd').value)return;
- const S=r.sum,old=r.orders.some(o=>o.old),tg=o=>(o.src==='slip'?'<span class="tag sl">수기</span>':(o.src==='admin'?'<span class="tag">대리</span>':''));
+ const S=r.sum,tg=o=>(o.src==='slip'?'<span class="tag sl">수기</span>':(o.src==='admin'?'<span class="tag">대리</span>':''));
  let h='<h1 class="ponly">'+esc(r.d)+' ('+WK[new Date(r.d+'T00:00:00Z').getUTCDay()]+') 입금 내역</h1>'
   +'<div class="c"><div class="r"><span class="st">'+esc(dLabel(r.d))+' 입금확인</span><span class="amt">'+won(S.tot)+'</span></div>'
   +'<div class="m">'+S.n+'건 · 공급가액 '+won(S.sup)+' · 부가세 '+won(S.vat)+'<br>상품 '+won(S.goods)+' · 택배비 '+won(S.ship)+'</div></div>';
