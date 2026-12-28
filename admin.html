@@ -52,7 +52,7 @@ textarea{min-height:110px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #stl{max-height:220px;overflow:auto;background:#fff;border:1px solid #ddd;border-radius:10px;padding:6px 10px}
 #stl label{display:block;padding:6px 0;font-size:15px}
-.pcs{border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:14px;font-weight:600}.pcs.okk{background:#e8f6ee;color:#0a7a4f}.pcs.bad{background:#fdecea;color:#c62828}.pcs.off{background:#eef1f6;color:#4a5568}
+.pcs{border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:14px;font-weight:600}.pcs.okk{background:#e8f6ee;color:#0a7a4f}.pcs.bad{background:#fdecea;color:#c62828}.pcs.off{background:#eef1f6;color:#4a5568}.tnb{display:block;margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#c62828;color:#fff;font-size:14px;font-weight:700}
 .it{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:9px 11px;margin:6px 0}
 .it.ix{flex-wrap:wrap}.ib{flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;font-family:inherit;color:inherit}.ib .n,.ib .ip{display:block}.ib b{color:#333}.il{flex-basis:100%;border-top:1px solid #eee;padding-top:5px;font-size:13.5px}.il div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.il b{white-space:nowrap}.it .n{font-size:14.5px}.it .ip{color:#777;font-size:12.5px}.tb th{white-space:nowrap}.tg{border:0;border-radius:18px;padding:7px 12px;font-size:13.5px;font-weight:700;min-width:74px}.tg.on{background:#e8f6ee;color:#0a7a4f}.tg.so{background:#fdecea;color:#c62828}.tg.off{background:#eee;color:#888}
 .inv{display:flex;gap:6px;margin-top:8px}.inv input{flex:1;font-size:15px;padding:9px;border:1px solid #ccc;border-radius:9px}.inv button{border:0;background:#0a7a4f;color:#fff;border-radius:9px;padding:0 14px;font-weight:700}
@@ -278,7 +278,13 @@ function draw(r){
    if(o.rt)return '<div class="m wt">'+rt+(waited(o.at,r.srv)?'⏳ 취소 시간 지남 · 이카운트 전송 대기 (5분 안)':'⏳ 거래처 취소 시간 5분이 지나면 이카운트로 전송')+'</div>';
    return '<div class="m wt">⏳ 이카운트 전송 대기 (5분 안)</div><button class="btn un" data-undo="'+esc(o.no)+'">입금확인 되돌리기</button>'})).join(''):'<div class="empty">없음</div>';
  $('t').textContent=r.now+' 기준 · 1분마다 자동 새로 고침';
- if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs'),cl=r.by==='cloud',nm=cl?'이카운트 자동전송':'사무실 PC 자동전송';e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ '+nm+' 기록이 없습니다':(m<30?'✔ '+nm+' 정상 ('+(m<1?'방금':m+'분 전')+' 동작)'+(cl?' · 밤과 휴일에도 넘어갑니다':''):'⚠ '+nm+'이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · '+(cl?'주문은 남아 있고 다시 돌면 넘어갑니다 · 조정우 차장에게 알려 주세요':'사무실 PC를 확인해 주세요'));if(m>=30&&!cl){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(r.hol){e.className='pcs noprint off';e.textContent='🌙 휴무일 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}else if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}
+ if(r.srv!==undefined){const m=r.pc?Math.round((r.srv-r.pc)/60000):-1,e=$('pcs'),cl=r.by==='cloud'||r.by==='spare',nm=cl?'이카운트 자동전송':'사무실 PC 자동전송';e.hidden=false;e.className='pcs noprint '+(m>=0&&m<30?'okk':'bad');e.textContent=m<0?'⚠ '+nm+' 기록이 없습니다':(m<30?'✔ '+nm+' 정상 ('+(m<1?'방금':m+'분 전')+' 동작)'+(cl?' · 밤과 휴일에도 넘어갑니다':''):'⚠ '+nm+'이 '+(m<120?m+'분':Math.round(m/60)+'시간')+'째 멈춰 있습니다 · '+(cl?'주문은 남아 있고 다시 돌면 넘어갑니다 · 조정우 차장에게 알려 주세요':'사무실 PC를 확인해 주세요'));if(m>=30&&!cl){const k=new Date(Number(r.srv)+9*3600000),d=k.getUTCDay(),h=k.getUTCHours();if(r.hol){e.className='pcs noprint off';e.textContent='🌙 휴무일 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}else if(d===0||d===6||h<8||h>=19){e.className='pcs noprint off';e.textContent='🌙 업무시간 외 · 입금확인한 주문은 다음 업무일 아침 사무실 PC가 켜지면 이카운트로 넘어갑니다'}}}
+ /* 비상 전환: 멈춤 30분이 넘었을 때만, 지금 켜져 있는 다른 곳으로 넘기는 버튼 (서버 v40부터, 두 번 눌러야 바뀜) */
+ if(r.al){const e=$('pcs'),NM={cloud:'한국 서버',spare:'예비 서버',pc:'사무실 PC'},hand=r.by==='hand',stop=!(r.pc&&r.srv-r.pc<18e5);
+  if(hand){e.className='pcs noprint off';e.textContent='✍ 수기 입력 중 · 자동으로 보내지 않습니다'}
+  if(hand||stop)Object.keys(NM).filter(k=>k!==r.by&&r.srv-r.al[k]<9e5).forEach(k=>{const b=document.createElement('button');b.className='tnb';b.textContent=NM[k]+'로 넘기기';let on=0;
+   b.onclick=async ev=>{ev.stopPropagation();if(!on){on=1;b.textContent='한 번 더 누르면 '+NM[k]+'로 넘깁니다';setTimeout(()=>{on=0;b.textContent=NM[k]+'로 넘기기'},6000);return}
+    b.disabled=true;$('e').textContent='';try{await call('adminTurn',{to:k},1);busy=false;await load()}catch(x){fail(x);b.disabled=false}};e.appendChild(b)})}
 }
 function fail(x){
  const m=x.message||String(x);
