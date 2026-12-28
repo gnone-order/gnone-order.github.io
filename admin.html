@@ -105,7 +105,7 @@ textarea{min-height:110px}
 <body>
 <div id="login" hidden>
   <h2 style="font-size:20px">지앤원 본사관리</h2>
-  <div class="m">구글 시트 '설정' 탭의 <b>관리자비번</b>을 입력해 주세요. 이 휴대폰에 저장됩니다.</div>
+  <div class="m">구글 시트 '설정' 탭의 <b>관리자비번</b>을 입력해 주세요. 10분 동안 사용하지 않거나 창을 닫으면 다시 입력합니다.</div>
   <input id="pw" type="password" autocomplete="current-password" placeholder="관리자 비밀번호">
   <button class="btn go" id="lg">들어가기</button>
   <div id="le" class="er" style="margin-top:10px"></div>
@@ -242,6 +242,10 @@ const $=i=>document.getElementById(i);
 const SECS=['ret','pay','pick','fee','stm','itm','ntc','ord','adj','edt','dep'];
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let K='',busy=false;try{LS.set('gn_admin',null)}catch(e){}
+/* 로그인 유지: 이 창에서만(sessionStorage), 마지막 사용 뒤 10분까지. 창을 닫으면 지워짐.
+   IN = 서버가 비밀번호를 확인한 뒤에만 true. 확인 전 비밀번호는 저장하지 않고 시간도 재지 않음 */
+const IDLE=10*60000,SK='gn_adm_s',SS={get(){try{return JSON.parse(sessionStorage.getItem(SK))}catch(e){return null}},set(){try{sessionStorage.setItem(SK,JSON.stringify({k:K,t:LAST}));SST=LAST}catch(e){}},del(){try{sessionStorage.removeItem(SK)}catch(e){}}};
+let IN=false,LAST=Date.now(),SST=0;{const v=SS.get(),a=v?Date.now()-v.t:-1;if(v&&v.k&&a>=0&&a<=IDLE){K=v.k;LAST=v.t;IN=true}else SS.del()}
 const won=n=>Number(n).toLocaleString()+'원';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function call(f,extra,post){
@@ -275,12 +279,12 @@ function draw(r){
 }
 function fail(x){
  const m=x.message||String(x);
- if(/비밀번호|관리자비번/.test(m)){LS.set('gn_admin',null);K='';show(false);$('le').textContent=m;return}
+ if(/비밀번호|관리자비번/.test(m)){LS.set('gn_admin',null);SS.del();IN=false;K='';show(false);$('le').textContent=m;return}
  $('e').textContent=m;
 }
-async function load(){if(busy||!K)return;busy=true;$('e').textContent='';try{draw(await call('adminList'))}catch(x){fail(x)}busy=false}
+async function load(){idleCheck();if(busy||!K)return;busy=true;$('e').textContent='';try{draw(await call('adminList'))}catch(x){fail(x)}busy=false}
 function show(on){$('app').hidden=!on;$('login').hidden=on}
-$('lg').onclick=async()=>{K=$('pw').value.trim();if(!K)return;$('le').textContent='확인 중…';try{draw(await call('adminList'));LAST=Date.now();$('pw').value='';$('le').textContent='';show(true)}catch(x){K='';$('le').textContent=x.message}};
+$('lg').onclick=async()=>{const p=$('pw').value.trim();if(!p)return;K=p;$('le').textContent='확인 중…';try{draw(await call('adminList'));K=p;IN=true;LAST=Date.now();SS.set();$('pw').value='';$('le').textContent='';show(true)}catch(x){if(IN)return;K='';$('le').textContent=x.message}};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('lg').click()};
 
 let TAB='pay',INIT=null;
@@ -611,11 +615,11 @@ $('rsv').onclick=async()=>{const b=$('rsv'),k=Object.keys(RE),s=RS.find(x=>x.c==
  if(RP.au&&RE[RP.au]===''){$('e').textContent='주문마다 자동으로 붙는 품목이라 단가를 비울 수 없습니다.';return}
  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=s.n+' '+k.length+'개 · 한 번 더 누르면 저장';return}
  b.disabled=true;b.textContent='저장 중…';try{const r=await call('adminRSet',{c:RP.c,items:k.map(id=>[id,RE[id]])},true);RP=r;RE={};s.cnt=r.items.filter(p=>p.pr!=null).length;$('rsi').innerHTML=$('rsi').innerHTML.replace(/품목 \d+개/,'품목 '+s.cnt+'개');drawRP();b.textContent='✔ 저장했습니다'}catch(x){fail(x);b.classList.remove('sure');b.disabled=false;b.textContent='단가 저장'}};
-function lockNow(msg){RE={};RP=null;IP=null;IX={};$('iq').value='';$('ic').textContent='';CK=null;CKP.clear();$('cko').innerHTML='';$('ipl').innerHTML='';K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
+function lockNow(msg){IN=false;SS.del();RE={};RP=null;IP=null;IX={};$('iq').value='';$('ic').textContent='';CK=null;CKP.clear();$('cko').innerHTML='';$('ipl').innerHTML='';K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
 $('out').onclick=()=>lockNow('');
-let LAST=Date.now();['click','keydown','touchstart','wheel','mousemove','input'].forEach(t=>document.addEventListener(t,()=>{if(K)LAST=Date.now()},{passive:true,capture:true}));
-function idleCheck(){if(K&&Date.now()-LAST>5*60000)lockNow('5분 동안 사용하지 않아 잠겼습니다. 비밀번호를 다시 입력해 주세요.')}
-setInterval(idleCheck,15000);
+['click','keydown','touchstart','wheel','mousemove','input'].forEach(t=>document.addEventListener(t,e=>{if(!IN)return;if(Date.now()-LAST>IDLE){e.stopImmediatePropagation();idleCheck();return}LAST=Date.now();if(LAST-SST>5000)SS.set()},{passive:true,capture:true}));
+function idleCheck(){if(IN&&Date.now()-LAST>IDLE)lockNow('10분 동안 사용하지 않아 잠겼습니다. 비밀번호를 다시 입력해 주세요.')}
+setInterval(idleCheck,15000);window.addEventListener('pagehide',()=>{if(IN)SS.set()});window.addEventListener('pageshow',idleCheck);
 document.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
  if(b.dataset.edit){goEdt(b.dataset.edit);return}
  if(b.dataset.del){document.querySelectorAll('#w .dlc').forEach(x=>{x.hidden=x.dataset.dlc!==b.dataset.del;x.closest('.c').querySelector('[data-del]').hidden=!x.hidden});return}
