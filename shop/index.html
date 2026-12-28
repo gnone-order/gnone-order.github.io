@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>지앤원 식자재</title>
 <meta name="theme-color" content="#00a86b">
@@ -110,14 +111,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
 const WD='일월화수목금토';
 const label=s=>{const [a,b,c]=s.split('-').map(Number),d=new Date(a,b-1,c);return b+'월 '+c+'일('+WD[d.getDay()]+')'};
+/* 이 기기 번호 (아무 뜻 없는 무작위 값). 맞게 로그인한 기기를 서버가 알아봐서, 남이 비번을 마구 틀려도 쓰던 기기는 잠기지 않음 */
+const DV=(()=>{try{let v=localStorage.getItem('gn_dv');if(!/^[0-9a-f]{32}$/.test(v||'')){v=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('gn_dv',v)}return localStorage.getItem('gn_dv')===v?v:''}catch(e){return''}})();
 const API='https://script.google.com/macros/s/AKfycbz2RXey7uMWa5sD52vAaMXYc3i5SwEGrEvbnCm-vK3qA3gTUXH0nUQTTmhU5Bv3vVYX/exec';
 const ARGS={rBoot:['c','p'],rOrder:['c','p','req'],rRead:['c','p'],rCancel:['c','p','no']};
 /* 주문·취소는 POST로 보냄 (주소로 보내는 GET은 휴대폰이나 통신망이 저절로 여러 번 보낼 수 있음). 연결이 안 되면 다음 시도는 예전 방식으로 */
 const MUT={rOrder:1,rCancel:1};let ALT=false;
-const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);const pst=MUT[fn]&&!ALT,lost=x=>{if(MUT[fn])ALT=!ALT;return new Error(fn==='rOrder'?'연결이 끊겨 접수됐는지 확인하지 못했습니다. 아래 버튼을 다시 눌러 주세요. 이미 접수됐으면 한 건만 남습니다.':x)};let r;try{r=pst?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw lost('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw lost('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
+const call=async(fn,...a)=>{const b={fn};if(DV)b.dv=DV;ARGS[fn].forEach((k,i)=>b[k]=a[i]);const pst=MUT[fn]&&!ALT,lost=x=>{if(MUT[fn])ALT=!ALT;return new Error(fn==='rOrder'?'연결이 끊겨 접수됐는지 확인하지 못했습니다. 아래 버튼을 다시 눌러 주세요. 이미 접수됐으면 한 건만 남습니다.':x)};let r;try{r=pst?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw lost('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw lost('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
 /* 관리자 로그인: 비번은 이 화면이 열려 있는 동안만 기억하고 어디에도 저장하지 않음. 주소에 남지 않게 POST로만 보냄 */
 let AK='',LAST=Date.now(),STO=null,PICK=0;const adm=()=>!!(A&&A.adm);
-const callK=async(fn,x)=>{const k=AK;let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,k},x||{}))})}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
+const callK=async(fn,x)=>{const k=AK;let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,k,dv:DV},x||{}))})}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
 const CK=()=>(A.adm?'adm_':'')+A.s;
 const LS={get(k,d){try{const v=localStorage.getItem('gr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gr_'+k,JSON.stringify(v))}catch(e){}}};
 /* 주문마다 붙이는 요청번호. 접수가 확인될 때까지 같은 번호를 써서, 여러 번 보내져도 서버가 한 건만 받음 */

@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>지앤원 본사관리</title>
@@ -237,6 +238,8 @@ textarea{min-height:110px}
   </main>
 </div>
 <script>
+/* 이 기기 번호 (아무 뜻 없는 무작위 값). 맞게 로그인한 기기를 서버가 알아봐서, 남이 비번을 마구 틀려도 쓰던 기기는 잠기지 않음 */
+const DV=(()=>{try{let v=localStorage.getItem('gn_dv');if(!/^[0-9a-f]{32}$/.test(v||'')){v=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('gn_dv',v)}return localStorage.getItem('gn_dv')===v?v:''}catch(e){return''}})();
 const API='https://script.google.com/macros/s/AKfycbz2RXey7uMWa5sD52vAaMXYc3i5SwEGrEvbnCm-vK3qA3gTUXH0nUQTTmhU5Bv3vVYX/exec';
 const $=i=>document.getElementById(i);
 const SECS=['ret','pay','pick','fee','stm','itm','ntc','ord','adj','edt','dep'];
@@ -248,10 +251,10 @@ const IDLE=10*60000,SK='gn_adm_s',SS={get(){try{return JSON.parse(sessionStorage
 let IN=false,LAST=Date.now(),SST=0;{const v=SS.get(),a=v?Date.now()-v.t:-1;if(v&&v.k&&a>=0&&a<=IDLE){K=v.k;LAST=v.t;IN=true}else SS.del()}
 const won=n=>Number(n).toLocaleString()+'원';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function call(f,extra,post){
-  const q=Object.assign({k:K},extra||{});
-  const r=post?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn:f},q))}).then(r=>r.json())
-   :await fetch(API+'?f='+f+'&q='+encodeURIComponent(JSON.stringify(q))).then(r=>r.json());
+/* 비밀번호가 주소에 남지 않게 모든 요청을 POST로만 보냄 */
+async function call(f,extra){
+  const q=Object.assign({k:K,dv:DV},extra||{});
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn:f},q))}).then(r=>r.json());
   if(!r.ok)throw new Error(r.e||'오류');return r.r;
 }
 const STN=s=>{s=String(s);return /무모한\s*초밥/.test(s)?'무모한초밥 '+s.replace(/무모한\s*초밥/,'').replace(/[()]/g,'').trim():s.trim()};
