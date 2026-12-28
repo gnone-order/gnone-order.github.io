@@ -42,6 +42,7 @@ nav button.on{color:#0a7a4f;font-weight:700;border-bottom-color:#0a7a4f}
 .tb th{background:#f7f8f9;font-weight:600;color:#555}
 .tb tr.sum td{font-weight:700;background:#f2faf6}
 .nt .tb th:first-child,.nt .tb td:first-child{text-align:center;width:44px;color:#888}.nt .tb th:nth-child(2),.nt .tb td:nth-child(2){text-align:left}.kn{color:#0a7a4f;font-size:14px;margin-left:4px}
+@media screen and (max-width:480px){.nt .tb th,.nt .tb td{padding-left:5px;padding-right:5px}.nt .tb th:first-child,.nt .tb td:first-child{width:30px;padding:8px 2px;font-size:12.5px}.nt .tb td:nth-child(3){white-space:nowrap}}
 select,input[type=text],textarea{width:100%;font-size:16px;padding:11px;border:1px solid #ccc;border-radius:10px;background:#fff;font-family:inherit}
 textarea{min-height:110px}
 .kp{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -315,8 +316,8 @@ async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중�
  $('fo').innerHTML='<h1 class="ponly">'+esc(r.m)+' 주안 본사 수수료 정산</h1><div class="c row2"><div><div class="m">매출 합계(부가세 포함)</div><div class="big">'+won(tot)+'</div><div class="m">상품 '+won(r.a)+(st?' + 택배비 '+won(ship):'')+'</div></div><div><div class="m">주안 본사 수수료</div><div class="big">'+won(r.f)+'</div><div class="m">상품 매출에만 붙음</div></div></div>'
   +(st?'':'<div class="m wt">택배비를 불러오지 못해 상품 매출만 보입니다. 새로고침해 주세요.</div>')
   +'<h2>매장별'+(kn?' <span class="kn">주문 매장 '+kn+'곳</span>':'')+'</h2>'+(ks.length?'<div class="nt">'+tbl(['No.','매장','건수','매출','수수료'],ks.map(k=>[bs[k].od?++no:'-',esc(k),bs[k].n,cell(bs[k]),num(bs[k].f)]),['','합계',sn,cell({g:r.a,sh:ship}),num(r.f)])+'</div>':'<div class="empty">이 달 입금확인된 주문이 없습니다.</div>')
-  +(r.items.length?'<h2>품목별</h2>'+tbl(['품명','수량','매출','수수료'],r.items.map(x=>[esc(x[0]),num(x[1]),num(x[2]),num(x[3])]).concat(ship?[['택배비',shn+'건',num(ship),'0']]:[]),['합계','',num(tot),num(r.f)]):'')
-  +'<h2>품목별 수수료율 (현재)</h2>'+tbl(['품명','납품단가','수수료율','개당'],r.rates.map(x=>[esc(x[0]),num(x[1]),(x[2]*100).toFixed(1)+'%',num(x[3])]))
+  +(r.items.length?'<h2>품목별</h2><div class="nt">'+tbl(['No.','품명','수량','매출','수수료'],r.items.map((x,i)=>[i+1,esc(x[0]),num(x[1]),num(x[2]),num(x[3])]).concat(ship?[['-','택배비',shn+'건',num(ship),'0']]:[]),['','합계','',num(tot),num(r.f)])+'</div>':'')
+  +'<h2>품목별 수수료율 (현재)</h2>'+'<div class="nt">'+tbl(['No.','품명','납품단가','수수료율','개당'],r.rates.map((x,i)=>[i+1,esc(x[0]),num(x[1]),(x[2]*100).toFixed(1)+'%',num(x[3])]))+'</div>'
   +'<div class="m noprint" style="margin-top:8px">매출 합계는 택배비까지 넣은 금액이라 이카운트로 넘어간 금액과 같습니다. 수수료는 상품 매출에만 붙고 택배비에는 붙지 않습니다. 반품·조정이 있으면 그만큼 빠진 금액이니, 이카운트에도 반품을 입력해야 맞습니다.<br>수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
 let NL=[],NF='',NQ='',NP=1,NO=null;const NPP=15;
 /* 공지 보낼 곳: NG = fr 무모한초밥 / rt 소매처. 대상 칸에 '전체'는 무모한초밥 전체, RALL은 소매처 전체 */
