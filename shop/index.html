@@ -99,7 +99,7 @@ h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
   <div id="list"></div>
   <p class="sub">가격은 부가세 포함 납품단가(1팩 기준)입니다. <span id="tel"></span></p>
   <div id="rep"></div>
-  <h2>우리 주문 내역</h2>
+  <h2>주문 내역</h2>
   <div id="mine"></div>
 </template>
 <script>
@@ -190,7 +190,7 @@ function start(d){
 }
 function render(){renderTop();renderNB();renderCats();renderList();renderBar();renderMine();renderRep()}
 function renderRep(){const r=D.rep;if(!r||!r.cnt){$('#rep').innerHTML='';return}const d=r.prev?Math.round((r.tot-r.prev)/r.prev*100):null;
-  $('#rep').innerHTML=`<h2>${r.m}월 우리 가게 구매</h2><div class="repc"><div><b>${won(r.tot)}</b><span class="sub">${r.cnt}건 주문${r.prev?` · 지난달 ${won(r.prev)}${d!==null?` (${d>=0?'+':''}${d}%)`:''}`:''}</span></div>${r.top.length?`<div class="sub">많이 주문한 품목 · ${r.top.map(x=>esc(x[0])+' '+x[1]).join(', ')}</div>`:''}</div>`}
+  $('#rep').innerHTML=`<h2>${r.m}월 구매</h2><div class="repc"><div><b>${won(r.tot)}</b><span class="sub">${r.cnt}건 주문${r.prev?` · 지난달 ${won(r.prev)}${d!==null?` (${d>=0?'+':''}${d}%)`:''}`:''}</span></div>${r.top.length?`<div class="sub">많이 주문한 품목 · ${r.top.map(x=>esc(x[0])+' '+x[1]).join(', ')}</div>`:''}</div>`}
 function renderTop(){
   const dd=D.dd,free=dd.cut>=24,g=x=>{const z=new Date();z.setDate(z.getDate()+x);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')},near=[0,1].find(x=>g(x)===dd.days[0]);
   $('#cutT').innerHTML=dd.am?'<b>'+(near===0?'오늘':near===1?'내일':label(dd.days[0]))+' 오전 '+dd.am+'시</b> 전까지 주문하면':free?'<b>오늘</b> 주문하면':'<b>오후 '+(dd.cut>12?dd.cut-12:dd.cut)+'시</b>까지 주문하면';$('#earliest').textContent=label(dd.days[0]);/* 마감시각 24 = 마감 없음 (밤 12시에 날짜만 넘어감) */

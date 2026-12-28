@@ -96,7 +96,7 @@ h2{font-size:20px;margin:28px 0 8px;line-height:1.2}
   <div id="list"></div>
   <p class="sub">가격은 부가세 포함 납품단가(1팩 기준)입니다. <span id="tel"></span></p>
   <div id="rep"></div>
-  <h2>우리 매장 주문 내역</h2>
+  <h2>주문 내역</h2>
   <div id="mine"></div>
 </template>
 <script>
@@ -141,11 +141,11 @@ async function login(){
   $('#bar').style.display='none';
   if($('#ld'))$('#ld').textContent='아래에서 매장을 고르고 PIN 번호를 넣어 주세요.';
   let list=(STORES&&STORES.length)?STORES:LS.get('stores',[]);
-  if(!list.length){sh.innerHTML='<h3 id="shT">우리 매장을 골라 주세요</h3><p class="load">매장 목록 불러오는 중…</p>';ov.classList.add('open');
+  if(!list.length){sh.innerHTML='<h3 id="shT">매장을 골라 주세요</h3><p class="load">매장 목록 불러오는 중…</p>';ov.classList.add('open');
     try{list=await call('storeList')}catch(e){sh.innerHTML='<h3 id="shT">연결이 안 됩니다</h3><p class="err"></p>';sh.querySelector('.err').textContent=e.message;return}}
   LS.set('stores',list);ov.classList.add('open');
   if(/[?&]test\b/.test(location.search)&&list.indexOf('본사테스트')<0)list=list.concat(['본사테스트']);
-  sh.innerHTML='<h3 id="shT">우리 매장을 골라 주세요</h3><select id="ls" aria-label="매장">'+SRT(list).map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')+'</select>'+
+  sh.innerHTML='<h3 id="shT">매장을 골라 주세요</h3><select id="ls" aria-label="매장">'+SRT(list).map(s=>'<option value="'+esc(s)+'">'+esc(STN(s))+'</option>').join('')+'</select>'+
    '<div class="fld"><label for="lp">본사에서 받은 PIN 번호 4자리</label><input id="lp" class="pin" inputmode="numeric" maxlength="6" autocomplete="off" style="width:100%;font-size:28px;border:1px solid var(--line);border-radius:10px;min-height:52px"></div>'+
    '<div class="err" id="le"></div><button class="btn pri" id="lg" style="width:100%">시작하기</button>';
   if(A)$('#ls').value=A.s;
@@ -165,7 +165,7 @@ function start(d){
 }
 function render(){renderTop();renderNB();renderCats();renderList();renderBar();renderMine();renderRep()}
 function renderRep(){const r=D.rep;if(!r||!r.cnt){$('#rep').innerHTML='';return}const d=r.prev?Math.round((r.tot-r.prev)/r.prev*100):null;
-  $('#rep').innerHTML=`<h2>${r.m}월 우리 매장 구매</h2><div class="repc"><div><b>${won(r.tot)}</b><span class="sub">${r.cnt}건 주문${r.prev?` · 지난달 ${won(r.prev)}${d!==null?` (${d>=0?'+':''}${d}%)`:''}`:''}</span></div>${r.top.length?`<div class="sub">많이 주문한 품목 · ${r.top.map(x=>esc(x[0])+' '+x[1]).join(', ')}</div>`:''}</div>`}
+  $('#rep').innerHTML=`<h2>${r.m}월 구매</h2><div class="repc"><div><b>${won(r.tot)}</b><span class="sub">${r.cnt}건 주문${r.prev?` · 지난달 ${won(r.prev)}${d!==null?` (${d>=0?'+':''}${d}%)`:''}`:''}</span></div>${r.top.length?`<div class="sub">많이 주문한 품목 · ${r.top.map(x=>esc(x[0])+' '+x[1]).join(', ')}</div>`:''}</div>`}
 function renderTop(){
   const dd=D.dd;$('#cutT').textContent='오후 '+(dd.cut>12?dd.cut-12:dd.cut)+'시';$('#earliest').textContent=label(dd.days[0]);
   const n=new Date(),m=dd.cut*60-(n.getHours()*60+n.getMinutes()),wd=n.getDay();
