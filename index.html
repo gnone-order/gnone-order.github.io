@@ -108,10 +108,17 @@ const WD='일월화수목금토';
 const label=s=>{const [a,b,c]=s.split('-').map(Number),d=new Date(a,b-1,c);return b+'월 '+c+'일('+WD[d.getDay()]+')'};
 const API='https://script.google.com/macros/s/AKfycbz2RXey7uMWa5sD52vAaMXYc3i5SwEGrEvbnCm-vK3qA3gTUXH0nUQTTmhU5Bv3vVYX/exec';
 const ARGS={storeList:[],boot:['s','p'],placeOrder:['s','p','req'],readNotices:['s','p'],cancelOrder:['s','p','no']};
-const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);let r;try{r=await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
+/* 주문·취소는 POST로 보냄 (주소로 보내는 GET은 휴대폰이나 통신망이 저절로 여러 번 보낼 수 있음). 연결이 안 되면 다음 시도는 예전 방식으로 */
+const MUT={placeOrder:1,cancelOrder:1};let ALT=false;
+const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);const pst=MUT[fn]&&!ALT,lost=x=>{if(MUT[fn])ALT=!ALT;return new Error(fn==='placeOrder'?'연결이 끊겨 접수됐는지 확인하지 못했습니다. 아래 버튼을 다시 눌러 주세요. 이미 접수됐으면 한 건만 남습니다.':x)};let r;try{r=pst?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw lost('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw lost('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
 const LS={get(k,d){try{const v=localStorage.getItem('gn_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gn_'+k,JSON.stringify(v))}catch(e){}}};
 let STORES=LS.get('stores',null)||["무모한초밥(상남점)", "무모한초밥 안중점", "무모한초밥 시흥능곡역점", "무모한초밥 대전탄방점", "무모한초밥 포천송우점", "무모한초밥불당점", "무모한 초밥(한남대점)", "무모한초밥(구리인창점)", "무모한초밥 대전봉명점", "무모한초밥 금암전북대점", "무모한초밥 안산초지점", "무모한초밥 거제고현점", "무모한초밥 목동점"];
 call('storeList').then(l=>{if(!Array.isArray(l)||!l.length)return;LS.set('stores',l);if(JSON.stringify(l)===JSON.stringify(STORES))return;STORES=l;const s=document.getElementById('ls');if(s){const v=s.value;s.innerHTML='';SRT(l).forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=STN(x);s.appendChild(o)});if(l.indexOf(v)>=0)s.value=v}}).catch(()=>{});
+/* 주문마다 붙이는 요청번호. 접수가 확인될 때까지 같은 번호를 써서, 여러 번 보내져도 서버가 한 건만 받음 */
+const newId=()=>{try{return crypto.randomUUID()}catch(e){let s='';while(s.length<32)s+=Math.random().toString(36).slice(2);return s.slice(0,32)}};
+let RQ={};
+const rqGet=k=>{let r=RQ[k]||LS.get('rq_'+k,null);if(!r||!(Date.now()-r.t<5*3600e3))r={id:newId(),t:Date.now()};RQ[k]=r;LS.set('rq_'+k,r);return r.id},rqDone=k=>{delete RQ[k];LS.set('rq_'+k,null)};
+const askMsg=r=>r.why==='same'?`같은 주문이 ${r.at}에 이미 접수되어 있습니다 (${r.no}). 한 건 더 필요하면 아래 버튼을 눌러 주세요.`:r.why==='changed'?`앞서 보낸 주문이 ${r.at}에 접수되어 있습니다 (${r.no}). 지금 내용으로 한 건 더 넣으려면 아래 버튼을 눌러 주세요.`:`앞서 보낸 주문(${r.no})은 취소되어 있습니다. 새로 넣으려면 아래 버튼을 눌러 주세요.`;
 let A=LS.get('auth',null),D=null,P={},cart={},fav=[],cat='전체';
 const split=(p,a)=>{const s=p.tx?Math.round(a/1.1):a;return{sup:s,vat:a-s}};
 const items=()=>Object.entries(cart).filter(([id,q])=>q>0&&P[id]&&!P[id].so).map(([id,q])=>({id,q}));
@@ -297,12 +304,14 @@ $('#go').onclick=()=>{
    <div class="err" id="pe"></div>
    <div class="acts"><button class="btn" id="back">더 담기</button><button class="btn pri" id="place" ${short?'disabled':''}>${won(t.all+sf)} 주문하기</button></div>`;
   ov.classList.add('open');$('#back').onclick=close;
+  let again=0;
   $('#place').onclick=async()=>{
     const b=$('#place'),dv=$('#dd').value;b.disabled=true;b.textContent='주문 접수 중…';
     try{
-      const r=await call('placeOrder',A.s,A.p,{d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])});
-      cart={};saveCart();D.orders=r.orders;
-      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3><div class="no">${esc(r.no)}</div><p>${esc(label(dv))} 도착 예정 · ${won(r.tot)}</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
+      const rk=A.s,q={d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q]),rid:rqGet(rk)};if(again)q.again=1;const r=await call('placeOrder',A.s,A.p,q);
+      if(r.ask){rqDone(rk);again=1;D.orders=r.orders;if($('#mine'))renderMine();$('#pe').textContent=askMsg(r);b.disabled=false;b.textContent='한 건 더 주문하기';return}
+      rqDone(rk);cart={};saveCart();D.orders=r.orders;
+      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3><div class="no">${esc(r.no)}</div><p>${esc(label(dv))} 도착 예정 · ${won(r.tot)}</p>${r.dup?'<p class="sub">이미 접수된 주문이라 한 건만 남겼습니다.</p>':''}<div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
       if(r.bank){D.bank=r.bank;D.payer=r.payer}if(D.bank)$('#pbx').append(payBox(r.tot));
       $('#fin').onclick=()=>{close();render()};
     }catch(e){$('#pe').textContent=e.message;b.disabled=false;b.textContent='다시 시도';if(/마감/.test(e.message))refresh()}

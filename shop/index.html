@@ -111,12 +111,19 @@ const WD='일월화수목금토';
 const label=s=>{const [a,b,c]=s.split('-').map(Number),d=new Date(a,b-1,c);return b+'월 '+c+'일('+WD[d.getDay()]+')'};
 const API='https://script.google.com/macros/s/AKfycbz2RXey7uMWa5sD52vAaMXYc3i5SwEGrEvbnCm-vK3qA3gTUXH0nUQTTmhU5Bv3vVYX/exec';
 const ARGS={rBoot:['c','p'],rOrder:['c','p','req'],rRead:['c','p'],rCancel:['c','p','no']};
-const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);let r;try{r=await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
+/* 주문·취소는 POST로 보냄 (주소로 보내는 GET은 휴대폰이나 통신망이 저절로 여러 번 보낼 수 있음). 연결이 안 되면 다음 시도는 예전 방식으로 */
+const MUT={rOrder:1,rCancel:1};let ALT=false;
+const call=async(fn,...a)=>{const b={fn};ARGS[fn].forEach((k,i)=>b[k]=a[i]);const pst=MUT[fn]&&!ALT,lost=x=>{if(MUT[fn])ALT=!ALT;return new Error(fn==='rOrder'?'연결이 끊겨 접수됐는지 확인하지 못했습니다. 아래 버튼을 다시 눌러 주세요. 이미 접수됐으면 한 건만 남습니다.':x)};let r;try{r=pst?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)}):await fetch(API+'?f='+fn+'&q='+encodeURIComponent(JSON.stringify(b)))}catch(e){throw lost('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw lost('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
 /* 관리자 로그인: 비번은 이 화면이 열려 있는 동안만 기억하고 어디에도 저장하지 않음. 주소에 남지 않게 POST로만 보냄 */
 let AK='',LAST=Date.now();const adm=()=>!!(A&&A.adm);
 const callK=async(fn,x)=>{const k=AK;let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,k},x||{}))})}catch(e){throw new Error('인터넷 연결을 확인해 주세요.')}let j;try{j=await r.json()}catch(e){throw new Error('서버 응답이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.')}if(!j.ok)throw new Error(j.e||'오류가 났습니다.');return j.r};
 const CK=()=>(A.adm?'adm_':'')+A.s;
 const LS={get(k,d){try{const v=localStorage.getItem('gr_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gr_'+k,JSON.stringify(v))}catch(e){}}};
+/* 주문마다 붙이는 요청번호. 접수가 확인될 때까지 같은 번호를 써서, 여러 번 보내져도 서버가 한 건만 받음 */
+const newId=()=>{try{return crypto.randomUUID()}catch(e){let s='';while(s.length<32)s+=Math.random().toString(36).slice(2);return s.slice(0,32)}};
+let RQ={};
+const rqGet=k=>{let r=RQ[k]||LS.get('rq_'+k,null);if(!r||!(Date.now()-r.t<5*3600e3))r={id:newId(),t:Date.now()};RQ[k]=r;LS.set('rq_'+k,r);return r.id},rqDone=k=>{delete RQ[k];LS.set('rq_'+k,null)};
+const askMsg=r=>r.why==='same'?`같은 주문이 ${r.at}에 이미 접수되어 있습니다 (${r.no}). 한 건 더 필요하면 아래 버튼을 눌러 주세요.`:r.why==='changed'?`앞서 보낸 주문이 ${r.at}에 접수되어 있습니다 (${r.no}). 지금 내용으로 한 건 더 넣으려면 아래 버튼을 눌러 주세요.`:`앞서 보낸 주문(${r.no})은 취소되어 있습니다. 새로 넣으려면 아래 버튼을 눌러 주세요.`;
 let A=LS.get('auth',null),D=null,T0=0,P={},cart={},fav=[],cat='전체';
 const split=(p,a)=>{const s=p.tx?Math.round(a/1.1):a;return{sup:s,vat:a-s}};
 const items=()=>Object.entries(cart).filter(([id,q])=>q>0&&P[id]&&!P[id].so).map(([id,q])=>({id,q}));
@@ -327,13 +334,15 @@ const goSheet=(msg,memo)=>{
    <div class="acts"><button class="btn" id="back">더 담기</button><button class="btn pri" id="place" ${short?'disabled':''}>${won(t.all+sf)} 주문하기</button></div>`;
   ov.classList.add('open');$('#back').onclick=close;if(memo)$('#memo').value=memo;if(msg)$('#pe').textContent=msg;
   if(adm())$('#dd').onchange=()=>{$('#dx').style.display=$('#dd').value?'none':''};
+  let again=0;
   $('#place').onclick=async()=>{
     const b=$('#place'),dv=$('#dd').value||($('#dx')?$('#dx').value:'');if(!dv){$('#pe').textContent='도착일을 골라 주세요.';return}
     if(adm()&&!b.dataset.sure){b.dataset.sure=1;$('#pe').textContent='';b.textContent=(D.test?'시험':'실제')+' 주문을 넣습니다 · 한 번 더 누르세요';return}b.disabled=true;b.textContent='주문 접수 중…';
     try{
-      const q={d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])};if(W.length)q.wd=wd;const r=adm()?await callK('adminROrder',{c:A.s,req:q}):await call('rOrder',A.s,A.p,q);
-      cart={};saveCart();D.orders=r.orders;T0=Date.now();setTimeout(()=>{if(D&&$('#mine'))renderMine()},301000);
-      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3>${(r.parts||[]).length>1?r.parts.map(x=>`<p style="margin:10px 0 0"><b>${esc(label(x.d))} 도착</b> · ${won(x.tot)}<br><span class="sub">${esc(x.it.join(', '))}<br>${esc(x.no)}</span></p>`).join('')+`<p>합계 ${won(r.tot)}</p>`:`<div class="no">${esc(r.no)}</div><p>${esc(label(r.parts&&r.parts[0]?r.parts[0].d:dv))} 도착 예정 · ${won(r.tot)}</p>`}<p class="sub">잘못 주문했으면 5분 안에 주문 내역에서 취소할 수 있어요.</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
+      const q={d:dv,m:$('#memo').value.trim(),items:it.map(i=>[i.id,i.q])};if(W.length)q.wd=wd;const rk=CK();q.rid=rqGet(rk);if(again)q.again=1;const r=adm()?await callK('adminROrder',{c:A.s,req:q}):await call('rOrder',A.s,A.p,q);
+      if(r.ask){rqDone(rk);again=1;D.orders=r.orders;T0=Date.now();if($('#mine'))renderMine();$('#pe').textContent=askMsg(r);b.disabled=false;b.textContent='한 건 더 주문하기';return}
+      rqDone(rk);cart={};saveCart();D.orders=r.orders;T0=Date.now();setTimeout(()=>{if(D&&$('#mine'))renderMine()},301000);
+      sh.innerHTML=`<div class="done"><div class="ok">✓</div><h3 id="shT">주문이 접수되었습니다</h3>${(r.parts||[]).length>1?r.parts.map(x=>`<p style="margin:10px 0 0"><b>${esc(label(x.d))} 도착</b> · ${won(x.tot)}<br><span class="sub">${esc(x.it.join(', '))}<br>${esc(x.no)}</span></p>`).join('')+`<p>합계 ${won(r.tot)}</p>`:`<div class="no">${esc(r.no)}</div><p>${esc(label(r.parts&&r.parts[0]?r.parts[0].d:dv))} 도착 예정 · ${won(r.tot)}</p>`}${r.dup?'<p class="sub">이미 접수된 주문이라 한 건만 남겼습니다.</p>':''}<p class="sub">잘못 주문했으면 5분 안에 주문 내역에서 취소할 수 있어요.</p><div id="pbx"></div><button class="btn pri" id="fin" style="width:100%">확인</button></div>`;
       if(r.bank){D.bank=r.bank;D.payer=r.payer}if(D.bank)$('#pbx').append(payBox(r.tot));
       $('#fin').onclick=()=>{close();render()};
     }catch(e){$('#pe').textContent=e.message;b.disabled=false;b.textContent='다시 시도';if(/마감|바뀌었|정하는 중/.test(e.message)){const mm=$('#memo').value;await refresh();if(A&&D&&b.isConnected){if(items().length)goSheet(e.message,mm);else{close();toast(e.message)}}}}
