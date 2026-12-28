@@ -172,11 +172,11 @@ function admPick(l){
       try{const d=await callK('adminRBoot',{c:x.lg});if(!AK||n!==PICK)return;A={s:x.lg,adm:1};cat='전체';close();start(d);scrollTo(0,0)}catch(e){if(!AK||n!==PICK)return;if(b.isConnected&&ov.classList.contains('open')){$('#le').textContent=e.message;s.textContent=o;$('#apl').querySelectorAll('button').forEach(z=>z.disabled=false)}else toast(e.message)}};
     $('#apl').append(b)});
 }
-function admBar(){const w=document.createElement('div');w.className='warn';w.id='adb';w.innerHTML='<b></b><br><span></span><br><button class="again" id="adc" style="color:var(--ink)">거래처 바꾸기</button>';
+function admBar(){const w=document.createElement('div');w.className='warn';w.id='adb';w.innerHTML='<b></b><br><span></span>';
   w.querySelector('b').textContent='관리자로 보는 중 · '+D.n;
   w.querySelector('span').textContent=D.test?'시험용 거래처라 주문해도 이카운트로 가지 않습니다.':(D.on?'':'이 거래처 앱은 닫혀 있고, 여기서 봐도 열리지 않습니다. ')+'여기서 넣은 주문은 실제 주문이고 5분 뒤 이카운트로 넘어갑니다.';
-  $('#app').prepend(w);$('#adc').onclick=admSwitch}
-/* 맨 위 거래처 이름이나 '거래처 바꾸기'를 누르면 목록을 바로 엶. 목록은 로그인 때 받은 것을 쓰고, 열 때마다 뒤에서 새로 받아 둠 */
+  $('#app').prepend(w)}
+/* 맨 위 거래처 칸을 누르면 목록을 바로 엶. 목록은 로그인 때 받은 것을 쓰고, 열 때마다 뒤에서 새로 받아 둠 */
 async function admSwitch(){if(!AK)return;if(STO){admPick(STO);callK('adminRStores').then(l=>{if(AK)STO=l}).catch(()=>{});return}
   const b=$('#sw');b.disabled=true;try{const l=await callK('adminRStores');if(AK){STO=l;admPick(l)}}catch(e){toast(e.message)}b.disabled=false}
 $('#sw').onclick=admSwitch;
