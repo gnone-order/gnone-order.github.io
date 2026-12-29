@@ -198,13 +198,14 @@ textarea{min-height:110px}
       <button class="pr noprint" id="dback">← 입금 화면으로</button>
     </section>
     <section id="s-ret" hidden>
-      <div class="nf noprint" id="rv" style="margin-top:10px"><button data-r="chk" class="on">발주확인</button><button data-r="mon">월말 정산</button><button data-r="egg">냉장계란</button><button data-r="prc">거래처별 단가</button></div>
+      <div class="nf noprint" id="rv" style="margin-top:10px"><button data-r="chk" class="on">발주확인</button><button data-r="mon">월말 정산</button><button data-r="egg">냉장계란</button><button data-r="stk">보관 재고</button><button data-r="prc">거래처별 단가</button></div>
       <div id="r-chk"><div id="cko"></div></div>
       <div id="r-mon" hidden>
         <h2 class="noprint">정산 월 (주문일 기준)</h2><select id="rm" class="noprint"></select><button class="pr" data-print>🖨 인쇄</button>
         <div id="rmo"></div>
       </div>
       <div id="r-egg" hidden><button class="pr" data-print>🖨 인쇄</button><div id="weo"></div></div>
+      <div id="r-stk" hidden><div id="sto"></div></div>
       <div id="r-prc" hidden>
         <h2>거래처</h2><select id="rs"></select><div id="rsi" class="m"></div>
         <div id="rpb" hidden>
@@ -543,16 +544,29 @@ async function loadDep(){const d=$('dd').value||kday();$('dd').value=d;$('do').i
  const rows=$('do').querySelectorAll('.tb');const ct=rows[rows.length-1];if(ct&&r.cal.length)[...ct.querySelectorAll('tr')].slice(1,1+r.cal.length).forEach((tr,i)=>{const c=r.cal[i];tr.classList.add('go2');if(c.d===r.d)tr.classList.add('cur');tr.onclick=()=>goDep(c.d)});
 }
 /* 소매처: 발주확인 · 월말 정산 · 거래처별 단가 */
-let RV='chk',RS=[],RP=null,RE={},RA=true,RQ='',RM=null;
+let RV='chk',RS=[],RP=null,RE={},ST=null,SE={},RA=true,RQ='',RM=null;
 const rTag=(x,c)=>'<span class="tag'+(c?' '+c:'')+'">'+x+'</span>';
 $('rv').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b||b.dataset.r===RV)return;if(!rLeave())return;RV=b.dataset.r;loadTab()});
-const rDirty=()=>Object.keys(RE).length;
-function rLeave(){if(!rDirty()||confirm('저장하지 않은 단가가 있습니다. 버리고 나갈까요?')){RE={};return true}return false}
-async function loadRet(){$('rv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.r===RV));$('r-chk').hidden=RV!=='chk';$('r-mon').hidden=RV!=='mon';$('r-prc').hidden=RV!=='prc';$('r-egg').hidden=RV!=='egg';
+const rDirty=()=>Object.keys(RE).length+Object.keys(SE).length;
+function rLeave(){if(!rDirty()||confirm('저장하지 않은 '+(Object.keys(SE).length?'보관 재고가':'단가가')+' 있습니다. 버리고 나갈까요?')){RE={};SE={};return true}return false}
+async function loadRet(){$('rv').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.r===RV));$('r-chk').hidden=RV!=='chk';$('r-mon').hidden=RV!=='mon';$('r-prc').hidden=RV!=='prc';$('r-egg').hidden=RV!=='egg';$('r-stk').hidden=RV!=='stk';
  if(RV==='chk'){$('cko').innerHTML='<div class="empty">불러오는 중…</div>';CK=await call('adminRChecks');drawCK();return}
  if(RV==='mon'){$('rmo').innerHTML='<div class="empty">불러오는 중…</div>';drawRM(await call('adminRMonth',{m:$('rm').value}));return}
  if(RV==='egg'){$('weo').innerHTML='<div class="empty">불러오는 중…</div>';WE=await call('adminRWeek');WB='';drawWE();return}
+ if(RV==='stk'){$('sto').innerHTML='<div class="empty">불러오는 중…</div>';SE={};ST=await call('adminRStock');drawST();return}
  const cur=$('rs').value;RS=await call('adminRStores');$('rs').innerHTML='<option value="">거래처 선택</option>'+RS.map(s=>'<option value="'+esc(s.c)+'">'+esc(s.n)+(s.on?'':' (주문 안 받음)')+'</option>').join('');$('rs').value=RS.some(s=>s.c===cur)?cur:'';await loadRP()}
+/* 보관 재고: 거래처가 사서 맡긴 물건의 남은 수. 앱 주문이 들어오면 서버가 빼고, 취소하면 돌려놓음. SE = 고치는 중인 칸 {거래처|품목: 적은 값} */
+const stF=k=>{const [c,id]=k.split('|');return ST.stores.find(s=>s.c===c).items.find(p=>p.id===id)};
+function drawST(){const L=ST.stores;
+ $('sto').innerHTML='<div class="m" style="margin-top:10px">거래처가 사서 우리 창고에 맡긴 물건입니다. 여기 적은 수가 그 거래처 주문 화면에 보이고, 앱 주문이 들어오면 줄고 취소하면 돌아옵니다. <b>전화·카톡으로만 받은 주문은 줄지 않으니</b> 입고나 실사 때처럼 남은 수를 고쳐 주세요.</div>'
+ +(L.length?L.map(s=>'<h2>'+esc(s.n)+'</h2>'+s.items.map(p=>{const k=s.c+'|'+p.id,v=k in SE?SE[k]:p.sk==null?'':String(p.sk),low=p.sk!=null&&p.sk<0;
+  return '<div class="oq'+(k in SE?' ch':p.sk!=null?' on':'')+'" style="grid-template-columns:1fr 84px 76px"><div><div style="font-size:14.5px">'+esc(p.n)+'</div><div class="m">'+esc(p.s)+(p.sk==null?' · <span class="wt">아직 안 적음 (거래처 화면에 안 보임)</span>':'<br>남은 수 <b>'+num(p.sk)+esc(p.u)+'</b> · '+esc(p.at)+' 기준'+(p.due?' · 오늘부터 도착할 주문 '+num(p.due)+esc(p.u)+'는 뺀 수':''))+(low?'<br><span class="er">재고보다 '+num(-p.sk)+esc(p.u)+' 더 주문받았습니다</span>':'')+'</div></div><input inputmode="numeric" maxlength="6" data-sk="'+esc(k)+'" value="'+esc(v)+'" placeholder="빈칸" aria-label="'+esc(s.n+' '+p.n)+' 남은 수"><button class="tg on" data-ss="'+esc(k)+'"'+(k in SE?'':' disabled style="opacity:.35"')+'>저장</button></div>'}).join('')).join(''):'<div class="empty">맡긴 물건이 있는 거래처가 없습니다.</div>')
+ +'<div class="m">칸에는 이미 받은 주문을 뺀 수를 적습니다. 비우고 저장하면 거래처 화면에서 사라집니다. '+esc(ST.now)+' 기준</div>'}
+$('sto').addEventListener('input',e=>{const i=e.target.closest('input[data-sk]');if(!i)return;const k=i.dataset.sk,p=stF(k),v=i.value.replace(/[^0-9]/g,'').replace(/^0+(?=\d)/,'');if(i.value!==v)i.value=v;if(v===(p.sk==null?'':String(p.sk)))delete SE[k];else SE[k]=v;
+ const r=i.closest('.oq'),b=r.querySelector('button');r.className='oq'+(k in SE?' ch':p.sk!=null?' on':'');b.disabled=!(k in SE);b.style.opacity=k in SE?'':'.35'});
+$('sto').addEventListener('click',async e=>{const b=e.target.closest('button[data-ss]');if(!b)return;const k=b.dataset.ss,p=stF(k);if(!(k in SE))return;$('e').textContent='';$('sto').querySelectorAll('button,input').forEach(x=>x.disabled=true);b.textContent='저장 중…';
+ try{const r=await call('adminRStockSet',{c:k.split('|')[0],id:p.id,q:SE[k],seen:p.sk},true);if(!ST)return;delete SE[k];ST=r;drawST()}
+ catch(x){fail(x);if(!K||!ST)return;try{ST=await call('adminRStock')}catch(y){}drawST()}});
 /* 발주확인: 주문마다 '봤다'는 표시. 이카운트 전송과는 상관없음. CKP = 저장 중인 주문번호 */
 let CK=null;const CKP=new Set();
 const ckD=s=>{const [a,b,c]=s.split('-').map(Number);return b+'/'+c+'('+'일월화수목금토'[new Date(a,b-1,c).getDay()]+')'};
@@ -624,7 +638,7 @@ $('rsv').onclick=async()=>{const b=$('rsv'),k=Object.keys(RE),s=RS.find(x=>x.c==
  if(RP.au&&RE[RP.au]===''){$('e').textContent='주문마다 자동으로 붙는 품목이라 단가를 비울 수 없습니다.';return}
  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=s.n+' '+k.length+'개 · 한 번 더 누르면 저장';return}
  b.disabled=true;b.textContent='저장 중…';try{const r=await call('adminRSet',{c:RP.c,items:k.map(id=>[id,RE[id]])},true);RP=r;RE={};s.cnt=r.items.filter(p=>p.pr!=null).length;$('rsi').innerHTML=$('rsi').innerHTML.replace(/품목 \d+개/,'품목 '+s.cnt+'개');drawRP();b.textContent='✔ 저장했습니다'}catch(x){fail(x);b.classList.remove('sure');b.disabled=false;b.textContent='단가 저장'}};
-function lockNow(msg){IN=false;SS.del();RE={};RP=null;IP=null;IX={};$('iq').value='';$('ic').textContent='';CK=null;CKP.clear();$('cko').innerHTML='';$('ipl').innerHTML='';K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
+function lockNow(msg){IN=false;SS.del();RE={};RP=null;IP=null;IX={};$('iq').value='';$('ic').textContent='';CK=null;ST=null;SE={};$('sto').innerHTML='';CKP.clear();$('cko').innerHTML='';$('ipl').innerHTML='';K='';INIT=null;OC=null;show(false);$('le').textContent=msg||'';$('pw').value='';setTimeout(()=>$('pw').focus(),50)}
 $('out').onclick=()=>lockNow('');
 ['click','keydown','touchstart','wheel','mousemove','input'].forEach(t=>document.addEventListener(t,e=>{if(!IN)return;if(Date.now()-LAST>IDLE){e.stopImmediatePropagation();idleCheck();return}LAST=Date.now();if(LAST-SST>5000)SS.set()},{passive:true,capture:true}));
 function idleCheck(){if(IN&&Date.now()-LAST>IDLE)lockNow('10분 동안 사용하지 않아 잠겼습니다. 비밀번호를 다시 입력해 주세요.')}
