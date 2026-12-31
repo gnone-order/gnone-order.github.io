@@ -101,6 +101,29 @@ textarea{min-height:110px}
  .big{font-size:16px;color:#000}.amt{color:#000}
  .tag{border:1px solid #999;background:none;color:#000}.tb tr.cur td{background:none}
 }
+/* 정산 자료 인쇄 (수수료 화면): 화면에는 안 보이고 인쇄할 때만. 한 쪽 = .pp 하나, 쪽 나눔은 docPages가 mm로 계산 */
+#fpb .pr{padding-left:4px;padding-right:4px}
+#prt{display:none}
+@media print{
+ body.doc{background:#fff}body.doc>*{display:none!important}body.doc>#prt{display:block!important}
+ .pp{position:relative;width:210mm;height:296.8mm;overflow:hidden;padding:14mm 12.7mm 0;break-after:page;color:#000;font:9.5pt/1.25 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .pp:last-child{break-after:auto}
+ .pn{position:absolute;left:0;right:0;bottom:7mm;text-align:center;font-size:8.5pt}
+ .pp h1{margin:0;color:#1f3864;text-align:center;font-weight:700;display:flex;align-items:center;justify-content:center}
+ .pp h3{margin:0;color:#1f3864;font-size:11.5pt;font-weight:700;display:flex;align-items:flex-end;padding:0 .5mm .9mm}
+ .pp p{margin:0;color:#404040;font-size:9pt;display:flex;align-items:center;padding:0 .5mm;white-space:nowrap}
+ .pp table{border-collapse:collapse;table-layout:fixed;width:100%}
+ .pp th,.pp td{border:.2mm solid #bfbfbf;padding:0 1.6mm;overflow:hidden;white-space:nowrap;line-height:1.15;text-align:center;font-weight:400;vertical-align:middle}
+ .pp th{background:#d9e1f2;font-weight:700}
+ .pp th.qn{font-weight:400}
+ .pp td.ql{text-align:left}.pp td.qr{text-align:right}
+ .pp tr.qt td{background:#f2f2f2;font-weight:700}
+ .pp tr.qk th,.pp tr.qk td{background:#eaf1fb;font-weight:700;font-size:11pt}.pp tr.qk td{color:#1f3864;font-size:13pt}
+ .pp tr.qx td{color:#c00000}
+ .pp .qz{font-size:6.2pt}.pp .qz th,.pp .qz td{padding:0 .9mm}
+ .pp .qy{font-size:8.6pt}
+ .pp .qa th,.pp .qa td{border:.25mm solid #000}.pp .qa .qo{border:0;text-align:left;vertical-align:bottom;font-size:9pt;line-height:1.4;padding-left:.5mm}
+}
 </style>
 </head>
 <body>
@@ -132,7 +155,8 @@ textarea{min-height:110px}
       <div id="po"></div>
     </section>
     <section id="s-fee" hidden>
-      <h2 class="noprint">정산 월 (도착일 기준)</h2><select id="fm"></select><button class="pr" data-print>🖨 인쇄</button>
+      <h2 class="noprint">정산 월 (도착일 기준)</h2><select id="fm"></select>
+      <div class="row2 noprint" id="fpb"><button class="pr" data-doc="ju">🖨 주안 전달용 인쇄</button><button class="pr" data-doc="ok">🖨 결재용 인쇄</button></div>
       <div id="fo"></div>
     </section>
     <section id="s-stm" hidden>
@@ -238,6 +262,8 @@ textarea{min-height:110px}
     </section>
   </main>
 </div>
+<style id="prs" media="print"></style>
+<div id="prt"></div>
 <script>
 /* 이 기기 번호 (아무 뜻 없는 무작위 값). 맞게 로그인한 기기를 서버가 알아봐서, 남이 비번을 마구 틀려도 쓰던 기기는 잠기지 않음 */
 const DV=(()=>{try{let v=localStorage.getItem('gn_dv');if(!/^[0-9a-f]{32}$/.test(v||'')){v=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('gn_dv',v)}return localStorage.getItem('gn_dv')===v?v:''}catch(e){return''}})();
@@ -295,7 +321,7 @@ function fail(x){
  $('e').textContent=m;
 }
 async function load(){idleCheck();if(busy||!K)return;busy=true;$('e').textContent='';try{draw(await call('adminList'))}catch(x){fail(x)}busy=false}
-function show(on){$('app').hidden=!on;$('login').hidden=on}
+function show(on){if(!on)docOff();$('app').hidden=!on;$('login').hidden=on}
 $('lg').onclick=async()=>{const p=$('pw').value.trim();if(!p)return;K=p;$('le').textContent='확인 중…';try{draw(await call('adminList'));K=p;IN=true;LAST=Date.now();SS.set();$('pw').value='';$('le').textContent='';show(true)}catch(x){if(IN)return;K='';$('le').textContent=x.message}};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('lg').click()};
 
@@ -332,6 +358,65 @@ async function loadFee(){$('fo').innerHTML='<div class="empty">불러오는 중�
   +(r.items.length?'<h2>품목별</h2><div class="nt">'+tbl(['No.','품명','수량','매출','수수료'],r.items.map((x,i)=>[i+1,esc(x[0]),num(x[1]),num(x[2]),num(x[3])]).concat(ship?[['-','택배비',shn+'건',num(ship),'0']]:[]),['','합계','',num(tot),num(r.f)])+'</div>':'')
   +'<h2>품목별 수수료율 (현재)</h2>'+'<div class="nt">'+tbl(['No.','품명','납품단가','수수료율','개당'],r.rates.map((x,i)=>[i+1,esc(x[0]),num(x[1]),(x[2]*100).toFixed(1)+'%',num(x[3])]))+'</div>'
   +'<div class="m noprint" style="margin-top:8px">매출 합계는 택배비까지 넣은 금액이라 이카운트로 넘어간 금액과 같습니다. 수수료는 상품 매출에만 붙고 택배비에는 붙지 않습니다. 반품·조정이 있으면 그만큼 빠진 금액이니, 이카운트에도 반품을 입력해야 맞습니다.<br>수수료율 변경은 구글 시트 품목 탭에서 합니다. 이미 들어온 주문은 주문 때의 수수료로 계산됩니다.</div>'}
+/* ---------- 정산 자료 인쇄: ju 주안 전달용, ok 결재용. 금액은 모두 서버의 주문 줄에서 더함 (수수료 화면과 같은 주문) ---------- */
+/* 쪽 나누기. B = [{h:높이mm, s:html} | {brk:1} | {T:{c:너비들, hd:머리칸, hh, rh, rows:[[칸들,줄 모양]], ft:합계줄, cls}, h0:표 앞 제목 높이, s0:제목}] */
+function docPages(B){const H=268,P=[];let cur='',y=0;const flush=()=>{if(cur)P.push(cur);cur='';y=0};
+ B.forEach(b=>{if(b.brk)return flush();
+  if(!b.T){if(y+b.h>H)flush();cur+=b.s;y+=b.h;return}
+  const t=b.T,sum=t.c.reduce((a,x)=>a+x,0),col='<colgroup>'+t.c.map(x=>'<col style="width:'+(x/sum*100).toFixed(3)+'%">').join('')+'</colgroup>',
+   tr=(r,h)=>'<tr'+(r[1]?' class="'+r[1]+'"':'')+' style="height:'+h+'mm">'+r[0].join('')+'</tr>',hd='<tr style="height:'+t.hh+'mm">'+t.hd.map(x=>'<th>'+x+'</th>').join('')+'</tr>',
+   L=t.rows.map(r=>[r,t.rh]);if(t.ft)L.push([t.ft,t.fh||t.rh]);
+  let i=0,first=1;while(i<L.length){const pre=first?(b.h0||0):0;let room=H-y-pre-t.hh,n=0,u=0;while(i+n<L.length&&u+L[i+n][1]<=room+.01)u+=L[i+n++][1];
+   if(i+n<L.length&&n<Math.min(3,L.length-i)&&y>0){flush();continue}
+   if(t.ft&&i+n===L.length-1&&n>1){n--;u-=L[i+n][1]} /* 합계 줄만 다음 쪽에 남지 않게 */
+   n=n||1;cur+=(first&&b.s0||'')+'<table class="'+(t.cls||'')+'">'+col+hd+L.slice(i,i+n).map(x=>tr(...x)).join('')+'</table>';y+=pre+t.hh+u;i+=n;first=0;if(i<L.length)flush()}});
+ flush();return P.map((x,i)=>'<div class="pp">'+x+'<div class="pn">'+(i+1)+' / '+P.length+'</div></div>').join('')}
+function feeDoc(r,kind){
+ const [Y,M]=r.m.split('-').map(Number),end=new Date(Y,M,0).getDate(),fd=String(r.from).indexOf(r.m)===0?+r.from.slice(8):1,kd=s=>{const a=s.split('-').map(Number);return a[0]+'년 '+a[1]+'월 '+a[2]+'일'};
+ const L=r.lines.map(x=>({d:x[0],no:x[1],s:x[2],id:x[3],n:x[4],q:x[5],p:x[6],a:x[7],u:x[8],f:x[9],w:x[10],sh:x[3]==='SHIP'})),cmp=(a,b)=>a<b?-1:a>b?1:0;
+ const by=(k,mk)=>{const o={};L.forEach(x=>{const v=k(x);if(v==null)return;const g=o[v]||(o[v]=Object.assign({a:0,f:0,sh:0,q:0,od:0},mk(x)));g.a+=x.a;g.f+=x.f;g.q+=x.q;if(x.sh)g.sh+=x.a;if(!x.w){g.od=1;if('d'in g)g.d=x.d}});return Object.values(o)};
+ const O=by(x=>x.no,x=>({no:x.no,s:x.s,d:x.d})).sort((a,b)=>cmp(a.d,b.d)||cmp(a.no,b.no)),S=by(x=>x.s,x=>({s:x.s})).sort((a,b)=>b.a-a.a||cmp(a.s,b.s)),
+  I=by(x=>x.sh?null:x.id+'|'+x.p+'|'+x.u,x=>({id:x.id,n:x.n,p:x.p,u:x.u})).sort((a,b)=>b.a-a.a||cmp(a.n,b.n)),
+  D=L.map((x,i)=>[x,i]).sort((a,b)=>cmp(a[0].d,b[0].d)||cmp(a[0].no,b[0].no)||a[1]-b[1]).map(x=>x[0]),R=D.filter(x=>x.w);
+ const T=k=>L.reduce((a,x)=>a+x[k],0),A=T('a'),F=T('f'),SH=L.reduce((a,x)=>a+(x.sh?x.a:0),0),sup=Math.round(F/1.1),nS=S.filter(x=>x.od).length,cnt={};O.forEach(o=>cnt[o.s]=(cnt[o.s]||0)+1);
+ /* 칸: 가운데 c, 왼쪽 l(긴 이름은 글자를 줄여 다 보이게), 오른쪽 r */
+ const c=v=>'<td>'+v+'</td>',l=(v,m)=>{v=String(v);return '<td class="ql"'+(v.length>m?' style="font-size:'+Math.round(m/v.length*100)/100+'em"':'')+'>'+esc(v)+'</td>'},n=v=>'<td class="qr">'+num(v)+'</td>',rt=v=>'<td class="qr">'+v+'</td>',FV='수수료<br>(부가세 포함)';
+ const h3=(s,h)=>({h:h,s:'<h3 style="height:'+h+'mm">'+s+'</h3>'}),h1=(s,h,z)=>({h:h,s:'<h1 style="height:'+h+'mm;font-size:'+z+'pt">'+s+'</h1>'}),p=(s,h)=>({h:h,s:'<p style="height:'+h+'mm">'+s+'</p>'}),tb=(h,s)=>({h:h,s:s}),gap=h=>tb(h,'<div style="height:'+h+'mm"></div>');
+ const W=[6,29,11,14,11,15,13],only=R.every(x=>x.w==='반품'),NT=['매출은 부가세를 포함한 금액입니다. 택배비에는 수수료가 붙지 않습니다.','수수료는 부가세를 포함한 금액입니다. 공급가액 = 수수료 합계 ÷ 1.1 (원 단위 반올림), 부가세 = 수수료 합계 - 공급가액','수수료 = 개당 수수료 × 수량','개당 수수료 = 납품단가(부가세 포함) × 수수료율, 원 단위 반올림','지앤원 발주 시스템에서 입금이 확인된 주문을 도착일 기준으로 모았습니다.','취소된 주문은 뺐습니다.'];
+ if(r.today<r.m+'-'+end)NT.push('아직 끝나지 않은 달입니다. '+kd(r.today)+'까지 들어온 주문만 모았습니다.');
+ const sumT=(h,H)=>{const x=[['주문 매장',nS+'곳'],['주문 건수',O.length+'건'],['상품 매출',won(A-SH)],['택배비',won(SH)],['매출 합계 (부가세 포함)',won(A),1],['주안 본사 수수료 공급가액',won(sup)],['주안 본사 수수료 부가세',won(F-sup)],['주안 본사 수수료 합계 (부가세 포함)',won(F),1]];
+  return tb(6*h+2*H,'<table><colgroup><col style="width:46.5%"><col></colgroup>'+x.map(v=>'<tr'+(v[2]?' class="qk"':'')+' style="height:'+(v[2]?H:h)+'mm"><th class="qn">'+v[0]+'</th><td class="qr" style="padding-right:3mm">'+v[1]+'</td></tr>').join('')+'</table>')};
+ const stT=(rh,h0,s0)=>{let k=0;return{h0:h0,s0:s0,T:{c:W,hh:9.4,rh:rh,fh:rh+.4,hd:['No.','매장','주문 건수','상품 매출','택배비','매출 합계',FV],rows:S.map(x=>[[c(x.od?++k:'-'),l(x.s,14),n(cnt[x.s]),n(x.a-x.sh),n(x.sh),n(x.a),n(x.f)]]),ft:[[c(''),c('합계'),n(O.length),n(A-SH),n(SH),n(A),n(F)],'qt']}}};
+ /* 수수료율: 지금 품목 탭의 요율로 개당 수수료가 맞으면 그 요율, 그 사이 바뀌었으면 주문 때의 개당 수수료 ÷ 단가 */
+ const rate=x=>{const q=r.rate[x.id];return((q!==undefined&&Math.round(x.p*q)===x.u?q:x.p?x.u/x.p:0)*100).toFixed(1)+'%'},shn=L.filter(x=>x.sh&&!x.w).length;
+ const itT=(rh,h0,s0)=>({h0:h0,s0:s0,T:{c:W,hh:9.4,rh:rh,fh:rh+.4,hd:['No.','품명','수량','납품단가','수수료율','매출',FV],rows:I.map((x,i)=>[[c(i+1),l(x.n,16),n(x.q),n(x.p),rt(rate(x)),n(x.a),n(x.f)]]).concat([[[c('-'),l('택배비',9),rt(shn+'건'),c(''),c(''),n(SH),n(0)]]]),ft:[[c(''),c('합계'),c(''),c(''),c(''),n(A),n(F)],'qt']}});
+ const reT=(no,h0,g)=>{const s=(g?'<div style="height:'+g+'mm"></div>':'')+'<h3 style="height:'+h0+'mm">'+no+'. '+(only?'반품':'반품·조정')+' 내역 '+(only?'(위 합계에서 이미 뺀 금액입니다)':'(위 합계에 이미 넣은 금액입니다)')+'</h3>';
+  return R.length?{h0:h0+(g||0),s0:s,T:{c:W,hh:9.4,rh:5.2,hd:['No.','매장 / 품명','수량','처리일','사유','금액',FV],rows:R.map((x,i)=>[[c(i+1),l(x.s+' / '+x.n,16),n(x.q),c(x.d),c(esc(x.w)),n(x.a),n(x.f)]])}}:tb(h0+(g||0)+6,s+'<p style="height:6mm">이 달에는 반품이 없습니다.</p>')};
+ const pages2=[{brk:1},h1('주문별 정산 내역',10,14),p('도착일 순입니다. 매출과 수수료 모두 부가세 포함, 단위는 원입니다.',5.6),
+  {T:{cls:'qy',c:[6,13,17,18,14,11,14,12],hh:8.8,rh:4.75,fh:5,hd:['No.','도착일','주문번호','매장','상품 매출','택배비','매출 합계',FV],rows:O.map((x,i)=>[[c(i+1),c(x.d),c(esc(x.no)),l(x.s,9),n(x.a-x.sh),n(x.sh),n(x.a),n(x.f)]]),ft:[['<td colspan="4">합계</td>',n(A-SH),n(SH),n(A),n(F)],'qt']}},
+  {brk:1},h1('주문 상세내역',8.5,12),p('도착일 순입니다. 매출과 수수료 모두 부가세 포함, 단위는 원입니다.'+(R.length?' '+(only?'반품은':'반품·조정은')+' 빨간 글씨입니다.':''),5),
+  {T:{cls:'qz',c:[12,15,17,9,28,8,11,13,11,12],hh:6.8,rh:3.45,fh:3.8,hd:['도착일','주문번호','매장','구분','품명','수량','납품단가','금액','개당 수수료<br>(포함)',FV],rows:D.map(x=>[[c(x.d),c(esc(x.no)),l(x.s,9),c(x.w?esc(x.w):x.sh?'택배비':'상품'),l(x.n,16),n(x.q),n(x.p),n(x.a),n(x.u),n(x.f)],x.w?'qx':'']),ft:[['<td colspan="7">합계</td>',n(A),c(''),n(F)],'qt']}}];
+ const fit=(room,max,min)=>Math.max(min,Math.min(max,Math.floor((room-.4)/(S.length+1)*100)/100)),t=Y+'년 '+M+'월';
+ if(kind==='ju'){const inf=[['받는 곳','주식회사 주안에프씨 귀중'],['보내는 곳','(주)지앤원'],['정산 기간',t+' (도착일 '+M+'월 '+fd+'일 ~ '+M+'월 '+end+'일)'],['작성일',kd(r.today)]];
+  return docPages([h1('무모한초밥 '+t+' 정산 자료',13,18),gap(4.5),tb(26.4,'<table><colgroup><col style="width:35.4%"><col></colgroup>'+inf.map(v=>'<tr style="height:6.6mm"><th>'+v[0]+'</th><td class="ql" style="padding-left:3mm">'+v[1]+'</td></tr>').join('')+'</table>'),gap(4.5),h3('1. 정산 합계',7.6),sumT(6.6,8.6),reT(2,7.6,4.5),gap(4.5),h3('3. 계산 기준',7.6)]
+   .concat(NT.map(x=>p('※ '+x,6.1)),[gap(4),p('매장별, 품목별, 주문별, 상세내역은 다음 쪽부터 있습니다.',6.1),
+   {brk:1},h1('매장별 정산 내역',10,14),p('매출이 큰 순서입니다. 매출과 수수료 모두 부가세 포함, 단위는 원입니다.',5.6),stT(fit(268-15.6-9.4,5.8,4.6)),
+   {brk:1},h1('품목별 정산 내역',10,14),p('매출이 큰 순서입니다. 매출과 수수료 모두 부가세 포함, 단위는 원입니다. 수량은 반품을 뺀 수량입니다.',5.6),itT(5.8)],pages2))}
+ /* 결재용: 첫 쪽에 결재란·합계·매장별이 함께 들어가게 줄 높이를 맞춤 */
+ const top=21+2+11+7+(6*5.3+2*7)+5+7;
+ return docPages([tb(21,'<table class="qa"><colgroup><col style="width:36.5%"><col style="width:11.5%"><col span="4" style="width:13%"></colgroup><tr style="height:5.6mm"><td class="qo" rowspan="2">(주)지앤원<br>작성일 &nbsp;'+kd(r.today)+'</td><th rowspan="2">결재</th><th>담당</th><th>부장</th><th>이사</th><th>대표</th></tr><tr style="height:15.4mm"><td></td><td></td><td></td><td></td></tr></table>'),gap(2),h1('무모한초밥 '+t+' 정산 보고서',11,18),h3('1. 정산 합계',7),sumT(5.3,7),
+  p('정산 기간: 도착일 '+t+' '+fd+'일 ~ '+M+'월 '+end+'일',5),stT(fit(268-top-9.4,5,4.2),7,'<h3 style="height:7mm">2. 매장별 (매출이 큰 순서, 부가세 포함, 단위: 원)</h3>'),
+  {brk:1},itT(5.5,7,'<h3 style="height:7mm">3. 품목별 (매출이 큰 순서, 부가세 포함, 단위: 원)</h3>'),reT(4,7,2),gap(2),h3('5. 계산 기준',7)].concat(NT.map(x=>p('※ '+x,5.8)),pages2))}
+/* 인쇄: 누를 때마다 서버에서 새로 받음. 인쇄 창을 닫고 화면을 다시 누르면 인쇄용 내용은 지워짐(그래야 다른 탭 인쇄와 Ctrl+P가 예전 그대로) */
+let DOC_T='';function docOff(){if(!DOC_T)return;document.title=DOC_T;DOC_T='';document.body.classList.remove('doc');$('prt').innerHTML='';$('prs').textContent=''}
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,docOff,{capture:true}));
+$('fpb').onclick=async e=>{const b=e.target.closest('button[data-doc]');if(!b||b.disabled)return;docOff();const B=[...$('fpb').children],tx=b.textContent;B.forEach(x=>x.disabled=true);b.textContent='만드는 중…';$('e').textContent='';
+ try{const r=await call('adminFeeDoc',{m:$('fm').value});if(!K||TAB!=='fee')return;
+  if(!r.lines.length){$('e').textContent=r.m+'에는 입금이 확인된 주문이 없어 인쇄할 자료가 없습니다.';return}
+  $('prt').innerHTML=feeDoc(r,b.dataset.doc);$('prs').textContent='@page{size:A4;margin:0}';DOC_T=document.title;document.body.classList.add('doc');
+  /* PDF로 저장할 때 파일 이름이 됨 */
+  document.title='무모한초밥_'+Number(r.m.slice(5))+'월_'+(b.dataset.doc==='ju'?'정산자료_주안에프씨':'정산보고서_결재용')+'_'+r.today.replace(/-/g,'.');
+  await new Promise(f=>setTimeout(f,60));if(DOC_T)window.print()}catch(x){fail(x)}finally{B.forEach(x=>x.disabled=false);b.textContent=tx}};
 let NL=[],NF='',NQ='',NP=1,NO=null;const NPP=15;
 /* 공지 보낼 곳: NG = fr 무모한초밥 / rt 소매처. 대상 칸에 '전체'는 무모한초밥 전체, RALL은 소매처 전체 */
 const RALL='소매처 전체',GN={fr:'무모한초밥',rt:'소매처',mix:'둘 다'};let NG='',NS='';
